@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 // reescribe a /sitio/<slug>/... — así en su dominio solo existe su catálogo.
 
 function mainHosts(): Set<string> {
-  const hosts = new Set(["localhost", "127.0.0.1"]);
+  const hosts = new Set(["localhost", "127.0.0.1", "ercada.com"]);
   try {
     const url = process.env.NEXT_PUBLIC_SITE_URL;
     if (url) hosts.add(new URL(url).hostname.toLowerCase());
@@ -38,8 +38,17 @@ async function agencySlugForDomain(host: string): Promise<string | null> {
   }
 }
 
+// Copia del sitio en Vercel: se redirige a ercada.com para no duplicar contenido.
+const OLD_HOST = "inmobiliaria-web-blush.vercel.app";
+
 export default async function proxy(request: NextRequest) {
   const host = request.nextUrl.hostname.toLowerCase();
+  // /restablecer se queda: la app móvil envía ahí los correos de contraseña.
+  const hostHeader = request.headers.get("host")?.toLowerCase();
+  if (hostHeader === OLD_HOST && request.nextUrl.pathname !== "/restablecer") {
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(`https://ercada.com${pathname}${search}`, 308);
+  }
   if (mainHosts().has(host) || host.endsWith(".vercel.app")) {
     return NextResponse.next();
   }

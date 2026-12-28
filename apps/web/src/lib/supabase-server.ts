@@ -9,7 +9,10 @@ export function getServerSupabase() {
   });
 }
 
-// URL base del sitio (configúrala en producción).
+// URL base del sitio. Una dirección *.vercel.app nunca es la oficial: si la
+// variable de entorno apunta ahí, se ignora para que Google indexe ercada.com.
+const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://ercada.com";
+  envSiteUrl && !envSiteUrl.endsWith(".vercel.app")
+    ? envSiteUrl
+    : "https://ercada.com";

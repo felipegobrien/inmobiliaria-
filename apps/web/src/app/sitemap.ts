@@ -77,6 +77,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  urls.push({
+    url: `${SITE_URL}/acerca-de`,
+    changeFrequency: "yearly",
+    priority: 0.3,
+  });
+
   // Blog: índice + artículos publicados
   urls.push({
     url: `${SITE_URL}/blog`,

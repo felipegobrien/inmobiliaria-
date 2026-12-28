@@ -101,6 +101,12 @@ export function SiteFooter() {
             >
               Blog
             </Link>
+            <Link
+              href="/acerca-de"
+              className="font-medium hover:text-emerald-700 dark:hover:text-emerald-400"
+            >
+              Acerca de
+            </Link>
           </div>
           <span>
             Diseñado y desarrollado por{" "}
