@@ -5,6 +5,7 @@ import '../services/supabase_service.dart';
 import '../services/favorites_manager.dart';
 import '../widgets/property_card.dart';
 import 'detail_screen.dart';
+import '../widgets/brand.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -56,11 +57,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final user = supabase.auth.currentUser;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mis favoritos'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.text,
-      ),
+      appBar: AppBar(title: const BrandTitle('Mis favoritos')),
       body: user == null
           ? const Center(
               child: Padding(
@@ -95,7 +92,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     return ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
-                      itemBuilder: (_, i) => PropertyCard(
+                      itemBuilder: (_, i) => CompactPropertyCard(
                         property: list[i],
                         onTap: () => Navigator.push(
                           context,

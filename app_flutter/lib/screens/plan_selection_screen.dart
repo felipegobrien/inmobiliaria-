@@ -5,6 +5,7 @@ import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'publish_screen.dart';
 import 'agency_register_screen.dart';
+import '../widgets/brand.dart';
 
 final _agencyPlan = Plan(
   id: 'destacado',
@@ -92,10 +93,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     final user = supabase.auth.currentUser;
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(
-            title: const Text('Publicar'),
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.text),
+        appBar: AppBar(title: const BrandTitle('Publicar')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -110,7 +108,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F0F2),
+      appBar: AppBar(title: const BrandTitle('Elige cómo publicar')),
       body: SafeArea(
         child: _loading
             ? const Center(
@@ -118,11 +116,6 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
             : ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  const SizedBox(height: 8),
-                  const Text('Elige cómo publicar',
-                      style: TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
                   const Text('Selecciona un plan para tu inmueble.',
                       style: TextStyle(color: AppColors.textMuted)),
                   const SizedBox(height: 20),
@@ -185,7 +178,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFECFDF5),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFA7F3D0)),
       ),
       child: Column(
@@ -224,24 +217,20 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
   Widget _planCard(Plan plan) {
     final premium = plan.id == 'premium';
     final featured = plan.isFeatured;
-    const gold = Color(0xFFD4AF37); // dorado metálico (borde)
-    const goldDeep = Color(0xFF9A7B1E); // dorado oscuro (texto/botón, legible)
-
-    final borderColor = premium
-        ? gold
-        : (featured ? const Color(0xFFFDE68A) : AppColors.border);
-    final accent = premium
-        ? goldDeep
-        : (featured ? const Color(0xFF92400E) : AppColors.primaryDark);
+    final bg = premium
+        ? AppColors.dark
+        : (featured ? AppColors.primary : Colors.white);
+    final fg = premium
+        ? AppColors.gold
+        : (featured ? Colors.white : AppColors.text);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: premium ? const Color(0xFFFBFAF7) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: borderColor, width: (featured || premium) ? 2 : 1),
+        color: bg,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,42 +241,36 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
                   premium
                       ? Icons.workspace_premium
                       : (featured ? Icons.star : Icons.check_circle),
-                  color: premium
-                      ? goldDeep
-                      : (featured
-                          ? const Color(0xFFD97706)
-                          : AppColors.primary)),
+                  color: premium || featured ? AppColors.accent : AppColors.primary),
               const SizedBox(width: 8),
               Text(plan.name,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800)),
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800, color: fg)),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             plan.price == 0 ? 'Gratis' : formatPrice(plan.price),
             style: TextStyle(
-                fontSize: 24, fontWeight: FontWeight.w800, color: accent),
+                fontSize: 24, fontWeight: FontWeight.w800, color: fg),
           ),
           Text('por ${plan.durationDays} días',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+              style: TextStyle(color: fg, fontSize: 13)),
           if (plan.description != null) ...[
             const SizedBox(height: 8),
             Text(plan.description!,
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                style: TextStyle(color: fg, fontSize: 13)),
           ],
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => _choosePlan(plan),
-              style: premium
+              style: featured || premium
                   ? ElevatedButton.styleFrom(
-                      backgroundColor: goldDeep, foregroundColor: Colors.white)
-                  : featured
-                      ? ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD97706))
-                      : null,
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: AppColors.text)
+                  : null,
               child: Text(plan.price == 0
                   ? 'Publicar gratis'
                   : 'Elegir ${plan.name}'),
@@ -328,10 +311,7 @@ class PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          title: const Text('Pago del plan'),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.text),
+      appBar: AppBar(title: const BrandTitle('Pago del plan')),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
@@ -342,7 +322,7 @@ class PaymentScreenState extends State<PaymentScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
                   child: Column(
@@ -374,7 +354,7 @@ class PaymentScreenState extends State<PaymentScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Text(_info,

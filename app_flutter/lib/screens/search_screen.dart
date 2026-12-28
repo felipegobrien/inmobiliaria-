@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/property.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../widgets/property_card.dart';
 import 'detail_screen.dart';
 import 'map_screen.dart';
+import '../widgets/brand.dart';
 
 const _types = ['apartamento', 'casa', 'apartaestudio', 'local', 'oficina',
     'bodega', 'lote', 'finca', 'consultorio', 'parqueadero'];
@@ -110,9 +112,10 @@ class _SearchScreenState extends State<SearchScreen> {
     final result = await showModalBottomSheet<PropertyFilters>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bg,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) =>
           _FiltersSheet(filters: _filters.copy(), amenities: _amenities),
@@ -127,40 +130,22 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final count = _filters.activeCount;
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F0F2),
-      body: SafeArea(
+      backgroundColor: AppColors.bg,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
         child: Column(
           children: [
-            // Logo Ercada (wordmark)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: RichText(
-                  text: const TextSpan(
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: 'Erca',
-                        style: TextStyle(color: AppColors.primary),
-                      ),
-                      TextSpan(
-                        text: 'da',
-                        style: TextStyle(color: AppColors.text),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Buscador (todo el largo)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-              child: TextField(
+            BrandHeader(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(children: [
+                    ErcadaMark(size: 34),
+                    SizedBox(width: 9),
+                    ErcadaWordmark(height: 24),
+                  ]),
+                  const SizedBox(height: 14),
+                  TextField(
                 controller: _searchCtrl,
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
@@ -180,21 +165,24 @@ class _SearchScreenState extends State<SearchScreen> {
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     borderSide: const BorderSide(
-                        color: AppColors.primary, width: 1.5),
+                        color: AppColors.accent, width: 2),
                   ),
                 ),
               ),
+                ],
+              ),
             ),
+            const SizedBox(height: 10),
 
             // Sugerencias de lugares (autocompletar)
             if (_placeSug.isNotEmpty)
@@ -202,7 +190,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: AppColors.border),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -244,26 +232,24 @@ class _SearchScreenState extends State<SearchScreen> {
                       padding:
                           const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                       decoration: BoxDecoration(
-                        color: count > 0 ? AppColors.primary : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        color: count > 0 ? AppColors.accent : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                             color: count > 0
-                                ? AppColors.primary
+                                ? AppColors.accent
                                 : AppColors.border),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.tune,
+                          const Icon(Icons.tune,
                               size: 18,
                               color:
-                                  count > 0 ? Colors.white : AppColors.text),
+                                  AppColors.text),
                           const SizedBox(width: 6),
                           Text('Filtros',
-                              style: TextStyle(
+                              style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: count > 0
-                                      ? Colors.white
-                                      : AppColors.text)),
+                                  color: AppColors.text)),
                           if (count > 0) ...[
                             const SizedBox(width: 6),
                             Container(
@@ -291,7 +277,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: const Row(
@@ -307,8 +293,11 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: PopupMenuButton<String>(
                     initialValue: _filters.sortBy,
                     onSelected: (v) {
                       setState(() => _filters.sortBy = v);
@@ -319,15 +308,22 @@ class _SearchScreenState extends State<SearchScreen> {
                         PopupMenuItem(value: e.key, child: Text(e.value)),
                     ],
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_sortLabels[_filters.sortBy] ?? '',
+                        Flexible(
+                          child: Text(_sortLabels[_filters.sortBy] ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 color: AppColors.primaryDark,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13)),
+                        ),
                         const Icon(Icons.keyboard_arrow_down,
                             size: 18, color: AppColors.primaryDark),
                       ],
+                    ),
+                      ),
                     ),
                   ),
                 ],
@@ -336,10 +332,7 @@ class _SearchScreenState extends State<SearchScreen> {
             // Resultados
             Expanded(
               child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: AppColors.border)),
-                ),
+                color: AppColors.bg,
                 child: _loading
                   ? const Center(
                       child:
@@ -432,23 +425,38 @@ class _FiltersSheetState extends State<_FiltersSheet> {
       minChildSize: 0.5,
       builder: (context, scrollCtrl) => Column(
         children: [
-          // Handle + título
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2)),
+          // Cabecera con agarre y título
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const DefaultTextStyle(
+                  style: TextStyle(
+                      fontFamily: 'Roboto',
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800),
+                  child: BrandTitle('Filtros'),
+                ),
+              ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('Filtros',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          ),
-          const Divider(height: 1),
           Expanded(
             child: ListView(
               controller: scrollCtrl,
@@ -534,6 +542,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             padding: EdgeInsets.fromLTRB(
                 20, 12, 20, MediaQuery.of(context).padding.bottom + 12),
             decoration: const BoxDecoration(
+              color: Colors.white,
               border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: Row(children: [
@@ -543,8 +552,6 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       context, PropertyFilters(sortBy: f.sortBy, search: f.search)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text('Limpiar'),
                 ),
@@ -629,7 +636,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? AppColors.primary : Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(21),
             border:
                 Border.all(color: active ? AppColors.primary : AppColors.border),
           ),

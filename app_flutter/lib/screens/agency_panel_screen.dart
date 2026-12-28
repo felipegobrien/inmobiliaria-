@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'crop_screen.dart';
+import '../widgets/brand.dart';
 
 /// Panel de la inmobiliaria: su marca, su sitio web, su dominio propio,
 /// sus datos de contacto y el resumen de sus publicaciones.
@@ -193,13 +194,8 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
         p['agency_promo_until'] as String?);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F0F2),
-      appBar: AppBar(
-        title: const Text('Mi inmobiliaria'),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        foregroundColor: AppColors.text,
-      ),
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(title: const BrandTitle('Mi inmobiliaria')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -223,7 +219,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
                           width: 100,
                           height: 66,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                             color: const Color(0xFFF1F1F3),
                             border: Border.all(color: AppColors.border),
                           ),
@@ -317,7 +313,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F7F8),
+                  color: const Color(0xFFEDF5F0),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.border),
                 ),
@@ -366,7 +362,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),

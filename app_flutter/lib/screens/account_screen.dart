@@ -1,5 +1,5 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config.dart';
@@ -10,6 +10,7 @@ import 'admin_screen.dart';
 import 'agency_panel_screen.dart';
 import 'reported_screen.dart';
 import 'crop_screen.dart';
+import '../widgets/brand.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -255,10 +256,7 @@ class _AccountScreenState extends State<AccountScreen> {
     if (user != null) {
       final name = user.userMetadata?['full_name'] as String? ?? 'Mi cuenta';
       return Scaffold(
-        appBar: AppBar(
-            title: const Text('Mi cuenta'),
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.text),
+        appBar: AppBar(title: const BrandTitle('Mi cuenta')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -271,7 +269,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       width: 150,
                       height: 94,
                       decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                           color: AppColors.primary),
                       clipBehavior: Clip.antiAlias,
                       child: _uploadingAvatar
@@ -367,7 +365,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 28, vertical: 13),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),
@@ -382,7 +380,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         horizontal: 40, vertical: 13),
                     side: const BorderSide(color: AppColors.danger),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ],
@@ -393,22 +391,26 @@ class _AccountScreenState extends State<AccountScreen> {
     }
 
     return Scaffold(
-      body: SafeArea(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const SizedBox(height: 20),
-              const Text('🏠 Inmobiliaria',
-                  style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryDark)),
-              const SizedBox(height: 24),
+              const BrandHeader(
+                padding: EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: Column(children: [
+                  ErcadaMark(size: 92),
+                  SizedBox(height: 10),
+                  ErcadaWordmark(height: 32),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(children: [
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE4E4E7),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(4),
                 child: Row(
@@ -473,6 +475,8 @@ class _AccountScreenState extends State<AccountScreen> {
                       : (_isLogin ? 'Ingresar' : 'Crear cuenta')),
                 ),
               ),
+                ]),
+              ),
             ],
           ),
         ),
@@ -487,14 +491,14 @@ class _AccountScreenState extends State<AccountScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: active ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(13),
           ),
           alignment: Alignment.center,
           child: Text(label,
               style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: active ? AppColors.primaryDark : AppColors.textMuted)),
+                  color: active ? Colors.white : AppColors.primaryDark)),
         ),
       ),
     );

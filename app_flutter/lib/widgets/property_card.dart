@@ -35,20 +35,14 @@ class _PropertyCardState extends State<PropertyCard> {
         margin: const EdgeInsets.only(bottom: 18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: property.isPremium
                 ? const Color(0xFFC9A24B) // borde dorado para Premium
-                : const Color(0xFFEAEAED),
+                : Colors.transparent,
             width: property.isPremium ? 1.5 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          boxShadow: AppColors.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -57,15 +51,15 @@ class _PropertyCardState extends State<PropertyCard> {
             // Barra de destacado arriba de la ficha (sigue la forma de la card)
             if (property.isPremium)
               _featuredBar(
-                bg: const Color(0xFF33333A), // negro carbón (no tan oscuro)
-                fg: const Color(0xFFE8C66A),
+                bg: AppColors.dark,
+                fg: AppColors.gold,
                 icon: Icons.workspace_premium,
                 label: 'PREMIUM',
               )
             else if (property.isOrangeFeatured)
               _featuredBar(
-                bg: const Color(0xFFF97316),
-                fg: Colors.white,
+                bg: AppColors.accent,
+                fg: AppColors.text,
                 icon: Icons.star,
                 label: 'DESTACADO',
               ),
@@ -191,7 +185,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F4),
+                  color: Color(0xFFEDF5F0),
                   border: Border(bottom: BorderSide(color: Color(0xFFEAEAED))),
                 ),
                 child: Text(
@@ -211,6 +205,15 @@ class _PropertyCardState extends State<PropertyCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    formatPrice(property.price) +
+                        (property.operation != 'venta' ? ' / mes' : ''),
+                    style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     property.title,
                     maxLines: 2,
@@ -248,15 +251,6 @@ class _PropertyCardState extends State<PropertyCard> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    formatPrice(property.price) +
-                        (property.operation != 'venta' ? ' / mes' : ''),
-                    style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text),
-                  ),
-                  const SizedBox(height: 3),
                   Text(
                     [property.neighborhood, property.city]
                         .where((e) => e != null && e.isNotEmpty)
@@ -358,4 +352,114 @@ class _PropertyCardState extends State<PropertyCard> {
 
   String _area(num v) =>
       v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+}
+
+/// Tarjeta compacta (lista de favoritos).
+class CompactPropertyCard extends StatelessWidget {
+  final Property property;
+  final VoidCallback onTap;
+
+  const CompactPropertyCard(
+      {super.key, required this.property, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = property;
+    final place = [p.neighborhood, p.city]
+        .where((e) => e != null && e.isNotEmpty)
+        .join(', ');
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: AppColors.cardShadow,
+        ),
+        child: Row(
+          children: [
+            PropertyThumb(url: p.coverUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // El precio nunca se corta: se reduce si no cabe.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatPrice(p.price) +
+                          (p.operation != 'venta' ? ' / mes' : ''),
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(p.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, color: AppColors.textMuted)),
+                  const SizedBox(height: 5),
+                  Text(
+                    [
+                      '${p.bedrooms} habs.',
+                      '${p.bathrooms} baño${p.bathrooms == 1 ? '' : 's'}',
+                      if (p.areaM2 != null)
+                        '${p.areaM2 == p.areaM2!.roundToDouble() ? p.areaM2!.toInt() : p.areaM2} m²',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Quitar de favoritos',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              onPressed: () => FavoritesManager.instance.toggle(p.id),
+              icon: const Icon(Icons.favorite, color: Colors.red),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Miniatura redondeada de la foto principal.
+class PropertyThumb extends StatelessWidget {
+  final String? url;
+  const PropertyThumb({super.key, required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget empty() => Container(
+        color: const Color(0xFFEDF5F0),
+        child: const Icon(Icons.home, color: AppColors.textMuted));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: MediaQuery.sizeOf(context).width < 360 ? 84 : 104,
+        height: 96,
+        child: url == null
+            ? empty()
+            : CachedNetworkImage(
+                imageUrl: url!,
+                fit: BoxFit.cover,
+                placeholder: (_, __) =>
+                    Container(color: const Color(0xFFEDF5F0)),
+                errorWidget: (_, __, ___) => empty(),
+              ),
+      ),
+    );
+  }
 }

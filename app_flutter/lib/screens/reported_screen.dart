@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import 'detail_screen.dart';
+import '../widgets/brand.dart';
 
 class ReportedScreen extends StatefulWidget {
   const ReportedScreen({super.key});
@@ -70,8 +71,8 @@ class _ReportedScreenState extends State<ReportedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      appBar: AppBar(title: const Text('Publicaciones denunciadas')),
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(title: const BrandTitle('Publicaciones denunciadas')),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
@@ -105,7 +106,7 @@ class _ReportedScreenState extends State<ReportedScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(

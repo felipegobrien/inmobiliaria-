@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:geolocator/geolocator.dart';
@@ -206,7 +207,9 @@ class _MapScreenState extends State<MapScreen> {
         if (!didPop) _closeCard(); // back cierra solo la ficha
       },
       child: Scaffold(
-      body: Stack(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Stack(
         children: [
           FlutterMap(
             mapController: _map,
@@ -593,6 +596,7 @@ class _MapScreenState extends State<MapScreen> {
         ],
       ),
       ),
+      ),
     );
   }
 
@@ -631,11 +635,11 @@ class _PricePill extends StatelessWidget {
       bg = AppColors.primary;
       fg = Colors.white;
     } else if (pin.isPremium) {
-      bg = const Color(0xFF33333A);
-      fg = const Color(0xFFE8C66A);
+      bg = const Color(0xFF26282C);
+      fg = const Color(0xFFF4D67C);
     } else if (pin.isOrangeFeatured) {
-      bg = const Color(0xFFF97316);
-      fg = Colors.white;
+      bg = AppColors.accent;
+      fg = AppColors.text;
     } else {
       bg = Colors.white;
       fg = AppColors.text;
@@ -655,7 +659,7 @@ class _PricePill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (pin.isPremium) ...[
-              const Icon(Icons.star, size: 13, color: Color(0xFFE8C66A)),
+              const Icon(Icons.star, size: 13, color: Color(0xFFF4D67C)),
               const SizedBox(width: 3),
             ],
             Text(

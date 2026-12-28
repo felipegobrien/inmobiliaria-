@@ -3,6 +3,7 @@ import '../models/property.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../services/app_events.dart';
+import '../widgets/brand.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -217,12 +218,8 @@ class _AdminScreenState extends State<AdminScreen> {
     final pending =
         _requests.where((r) => r['status'] == 'pendiente').length;
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F0F2),
-      appBar: AppBar(
-          title: const Text('Panel de administración'),
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          foregroundColor: AppColors.text),
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(title: const BrandTitle('Panel de administración')),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
@@ -430,7 +427,7 @@ class _AdminScreenState extends State<AdminScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: pending ? const Color(0xFFFDE68A) : AppColors.border),
       ),
@@ -503,7 +500,7 @@ class _AdminScreenState extends State<AdminScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -566,7 +563,7 @@ class _AdminScreenState extends State<AdminScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: blocked ? const Color(0xFFFCA5A5) : AppColors.border),
       ),

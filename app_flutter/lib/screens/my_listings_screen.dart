@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/property.dart';
@@ -8,6 +7,8 @@ import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'detail_screen.dart';
 import 'plan_selection_screen.dart';
+import '../widgets/brand.dart';
+import '../widgets/property_card.dart';
 
 class MyListingsScreen extends StatefulWidget {
   const MyListingsScreen({super.key});
@@ -129,8 +130,8 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F7F8),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFEDF5F0),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -163,10 +164,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          title: const Text('Mis publicaciones'),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.text),
+      appBar: AppBar(title: const BrandTitle('Mis publicaciones')),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
@@ -199,13 +197,13 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                         prefixIcon: const Icon(Icons.search,
                             color: AppColors.textMuted),
                         filled: true,
-                        fillColor: const Color(0xFFF1F1F3),
+                        fillColor: Colors.white,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -230,11 +228,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('$value',
                   style: const TextStyle(
@@ -255,40 +252,31 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => DetailScreen(propertyId: p.id))),
-            child: Column(
+            child: Row(children: [
+              PropertyThumb(url: p.coverUrl),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 10,
-                    child: p.coverUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: p.coverUrl!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            placeholder: (_, __) =>
-                                Container(color: const Color(0xFFF1F1F3)),
-                            errorWidget: (_, __, ___) => Container(
-                                color: const Color(0xFFF1F1F3),
-                                child: const Icon(Icons.image,
-                                    color: Colors.grey)),
-                          )
-                        : Container(
-                            color: const Color(0xFFF1F1F3),
-                            child: const Icon(Icons.home, color: Colors.grey)),
-                  ),
-                ),
-                const SizedBox(height: 10),
+                Text(
+                    formatPrice(p.price) +
+                        (p.operation != 'venta' ? ' / mes' : ''),
+                    style: const TextStyle(
+                        color: AppColors.primaryDark,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16)),
+                const SizedBox(height: 3),
                 Text(p.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -313,16 +301,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                    formatPrice(p.price) +
-                        (p.operation != 'venta' ? ' / mes' : ''),
-                    style: const TextStyle(
-                        color: AppColors.primaryDark,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16)),
               ],
             ),
+              ),
+            ]),
           ),
           const SizedBox(height: 10),
           Row(
@@ -330,15 +312,22 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
               const Icon(Icons.remove_red_eye_outlined,
                   size: 16, color: AppColors.textMuted),
               const SizedBox(width: 4),
-              Text('${p.viewsCount} vistas',
-                  style: const TextStyle(fontSize: 13)),
-              const SizedBox(width: 16),
+              Flexible(
+                child: Text('${p.viewsCount} vistas',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13)),
+              ),
+              const SizedBox(width: 12),
               const Icon(Icons.mail_outline,
                   size: 16, color: AppColors.textMuted),
               const SizedBox(width: 4),
-              Text('$contacts contactos',
-                  style: const TextStyle(fontSize: 13)),
-              const Spacer(),
+              Expanded(
+                child: Text('$contacts contactos',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13)),
+              ),
               TextButton(
                 onPressed: () => _showLeads(p),
                 child: const Text('Ver contactos'),
@@ -432,7 +421,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       children: [
         Icon(Icons.schedule, size: 16, color: color),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(fontSize: 13, color: color)),
+        Flexible(
+            child:
+                Text(text, style: TextStyle(fontSize: 13, color: color))),
       ],
     );
   }
@@ -459,11 +450,11 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: InkWell(
                   onTap: () => Navigator.pop(context, pl),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                           color: pl.isFeatured
                               ? const Color(0xFFFDE68A)

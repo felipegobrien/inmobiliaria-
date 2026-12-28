@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
+import '../widgets/brand.dart';
 
 class AgencyRegisterScreen extends StatefulWidget {
   const AgencyRegisterScreen({super.key});
@@ -47,10 +48,7 @@ class _AgencyRegisterScreenState extends State<AgencyRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          title: const Text('Registrarme como inmobiliaria'),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.text),
+      appBar: AppBar(title: const BrandTitle('Registrarme como inmobiliaria')),
       body: _done
           ? Center(
               child: Padding(
@@ -86,7 +84,7 @@ class _AgencyRegisterScreenState extends State<AgencyRegisterScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFFA7F3D0)),
                   ),
                   child: const Text(

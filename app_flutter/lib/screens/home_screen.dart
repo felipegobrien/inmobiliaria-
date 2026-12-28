@@ -35,7 +35,6 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() => _index = i);
           bumpRefresh();
         },
-        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.search),

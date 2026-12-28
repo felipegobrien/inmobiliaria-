@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../widgets/property_card.dart';
 import 'detail_screen.dart';
+import '../widgets/brand.dart';
 
 class AgencyScreen extends StatefulWidget {
   final String ownerId;
@@ -40,10 +41,7 @@ class _AgencyScreenState extends State<AgencyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          title: const Text('Inmobiliaria'),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.text),
+      appBar: AppBar(title: const BrandTitle('Inmobiliaria')),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
@@ -59,7 +57,7 @@ class _AgencyScreenState extends State<AgencyScreen> {
                         width: 84,
                         height: 56,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                           color: const Color(0xFFF1F1F3),
                           border: Border.all(color: AppColors.border),
                         ),

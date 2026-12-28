@@ -11,6 +11,7 @@ import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'detail_screen.dart';
 import 'location_picker_screen.dart';
+import '../widgets/brand.dart';
 
 const _operations = ['venta', 'arriendo', 'venta_arriendo'];
 
@@ -318,10 +319,7 @@ class _PublishScreenState extends State<PublishScreen> {
     final user = supabase.auth.currentUser;
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(
-            title: const Text('Publicar'),
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.text),
+        appBar: AppBar(title: const BrandTitle('Publicar')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -336,40 +334,43 @@ class _PublishScreenState extends State<PublishScreen> {
     }
 
     return Scaffold(
-      appBar: isEdit
-          ? AppBar(
-              title: const Text('Editar inmueble'),
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.text)
-          : null,
+      appBar: AppBar(
+          title: BrandTitle(isEdit ? 'Editar inmueble' : 'Publicar inmueble')),
+      bottomNavigationBar: Container(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: ElevatedButton(
+              onPressed: _saving ? null : _submit,
+              child: Text(_saving
+                  ? 'Guardando…'
+                  : (isEdit ? 'Guardar cambios' : 'Publicar inmueble')),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
-        top: !isEdit,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (!isEdit)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8, top: 8),
-                child: Text('Publicar inmueble',
-                    style: TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w800)),
-              ),
             if (!isEdit && widget.plan != null)
               Builder(builder: (_) {
                 final plan = widget.plan!;
                 final premium = plan.id == 'premium';
                 final bg = premium
-                    ? const Color(0xFF33333A)
+                    ? const Color(0xFF26282C)
                     : (plan.isFeatured
                         ? const Color(0xFFFFFBEB)
                         : const Color(0xFFECFDF5));
                 final border = premium
-                    ? const Color(0xFF33333A)
+                    ? const Color(0xFF26282C)
                     : (plan.isFeatured
                         ? const Color(0xFFFDE68A)
                         : const Color(0xFFA7F3D0));
                 final fg = premium
-                    ? const Color(0xFFE8C66A)
+                    ? const Color(0xFFF4D67C)
                     : (plan.isFeatured
                         ? const Color(0xFFD97706)
                         : AppColors.primary);
@@ -378,7 +379,7 @@ class _PublishScreenState extends State<PublishScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: border),
                   ),
                   child: Row(
@@ -498,7 +499,7 @@ class _PublishScreenState extends State<PublishScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 side: const BorderSide(color: AppColors.primary),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(16)),
               ),
             ),
 
@@ -519,7 +520,7 @@ class _PublishScreenState extends State<PublishScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 22),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF6F6F8),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: const Column(
@@ -539,7 +540,7 @@ class _PublishScreenState extends State<PublishScreen> {
                       ),
                     )
                   : ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       child: SizedBox(
                         height: 160,
                         child: Stack(
@@ -700,7 +701,7 @@ class _PublishScreenState extends State<PublishScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 side: const BorderSide(color: AppColors.primary),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(16)),
               ),
             ),
             if (_photos.isNotEmpty)
@@ -727,14 +728,7 @@ class _PublishScreenState extends State<PublishScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _saving ? null : _submit,
-              child: Text(_saving
-                  ? 'Guardando…'
-                  : (isEdit ? 'Guardar cambios' : 'Publicar inmueble')),
-            ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -749,7 +743,7 @@ class _PublishScreenState extends State<PublishScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -922,7 +916,7 @@ class _PlacesAddressFieldState extends State<_PlacesAddressField> {
             margin: const EdgeInsets.only(top: 6),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.border),
             ),
             clipBehavior: Clip.antiAlias,

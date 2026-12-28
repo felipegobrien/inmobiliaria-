@@ -222,12 +222,27 @@ class _DetailScreenState extends State<DetailScreen> {
     final wpp = p.owner?.whatsapp ?? p.owner?.phone;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Inmueble'),
-        foregroundColor: AppColors.primaryDark,
-        backgroundColor: Colors.white,
-        actions: [
+      bottomNavigationBar:
+          (wpp == null || wpp.isEmpty) ? null : _contactBar(p, wpp),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 300,
+            shape: const RoundedRectangleBorder(),
+            iconTheme: const IconThemeData(color: AppColors.text),
+            actionsIconTheme: const IconThemeData(color: AppColors.text),
+            leading: Navigator.canPop(context)
+                ? IconButton(
+                    style: _roundIcon,
+                    tooltip: 'Volver',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back),
+                  )
+                : null,
+            actions: [
           IconButton(
+            style: _roundIcon,
             tooltip: 'Compartir',
             onPressed: () {
               final url = '${Config.siteUrl}/inmueble/${propertySlug(p)}';
@@ -235,10 +250,11 @@ class _DetailScreenState extends State<DetailScreen> {
                 ShareParams(text: '${p.title}\n$url'),
               );
             },
-            icon: const Icon(Icons.share_outlined, color: AppColors.primaryDark),
+            icon: const Icon(Icons.share_outlined),
           ),
           if (isOwner)
             IconButton(
+            style: _roundIcon,
               tooltip: 'Editar',
               onPressed: () async {
                 final changed = await Navigator.push<bool>(
@@ -248,27 +264,23 @@ class _DetailScreenState extends State<DetailScreen> {
                 );
                 if (changed == true) _load();
               },
-              icon: const Icon(Icons.edit, color: AppColors.primaryDark),
+              icon: const Icon(Icons.edit),
             ),
           ValueListenableBuilder<Set<String>>(
             valueListenable: FavoritesManager.instance.ids,
             builder: (_, ids, __) {
               final fav = ids.contains(p.id);
               return IconButton(
+            style: _roundIcon,
                 onPressed: () => FavoritesManager.instance.toggle(p.id),
                 icon: Icon(fav ? Icons.favorite : Icons.favorite_border,
-                    color: fav ? Colors.red : AppColors.textMuted),
+                    color: fav ? Colors.red : AppColors.text),
               );
             },
           ),
         ],
-      ),
-      body: ListView(
-        children: [
-          // Galería
-          SizedBox(
-            height: 260,
-            child: p.images.isEmpty
+            flexibleSpace: FlexibleSpaceBar(
+              background: p.images.isEmpty
                 ? Container(
                     color: const Color(0xFFE4E4E7),
                     alignment: Alignment.center,
@@ -291,8 +303,10 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                     ],
                   ),
+            ),
           ),
-          Padding(
+          SliverToBoxAdapter(
+            child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,17 +319,17 @@ class _DetailScreenState extends State<DetailScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(
-                            color: const Color(0xFF33333A),
+                            color: const Color(0xFF26282C),
                             borderRadius: BorderRadius.circular(999)),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.workspace_premium,
-                                size: 14, color: Color(0xFFE8C66A)),
+                                size: 14, color: Color(0xFFF4D67C)),
                             SizedBox(width: 4),
                             Text('Premium',
                                 style: TextStyle(
-                                    color: Color(0xFFE8C66A),
+                                    color: Color(0xFFF4D67C),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700)),
                           ],
@@ -327,17 +341,17 @@ class _DetailScreenState extends State<DetailScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: AppColors.accent,
                             borderRadius: BorderRadius.circular(999)),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.star,
-                                size: 14, color: Color(0xFFD97706)),
+                                size: 14, color: AppColors.text),
                             SizedBox(width: 4),
                             Text('Destacado',
                                 style: TextStyle(
-                                    color: Color(0xFF92400E),
+                                    color: AppColors.text,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700)),
                           ],
@@ -358,9 +372,20 @@ class _DetailScreenState extends State<DetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                Text(
+                  formatPrice(p.price) + (p.operation != 'venta' ? ' / mes' : ''),
+                  style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark),
+                ),
+                if (p.admonFee != null && p.admonFee! > 0)
+                  Text('+ Administración ${formatPrice(p.admonFee!)}/mes',
+                      style: const TextStyle(color: AppColors.textMuted)),
+                const SizedBox(height: 6),
                 Text(p.title,
                     style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 19,
                         fontWeight: FontWeight.w800,
                         color: AppColors.text)),
                 const SizedBox(height: 2),
@@ -391,12 +416,12 @@ class _DetailScreenState extends State<DetailScreen> {
                               name: p.owner!.company!),
                         ),
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F4),
-                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0xFFEDF5F0),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Row(
@@ -420,17 +445,6 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 14),
-                Text(
-                  formatPrice(p.price) + (p.operation != 'venta' ? ' / mes' : ''),
-                  style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryDark),
-                ),
-                if (p.admonFee != null && p.admonFee! > 0)
-                  Text('+ Administración ${formatPrice(p.admonFee!)}/mes',
-                      style: const TextStyle(color: AppColors.textMuted)),
                 const SizedBox(height: 18),
                 Wrap(
                   spacing: 10,
@@ -480,7 +494,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF4F4F5),
+                            color: const Color(0xFFEDF5F0),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text('📍 $n',
@@ -495,42 +509,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   const Center(
                     child: Text('El anunciante no registró teléfono.',
                         style: TextStyle(color: AppColors.textMuted)),
-                  )
-                else if (!_contactRevealed)
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showContactForm(p),
-                      icon: const Icon(Icons.lock_open),
-                      label: const Text('Ver datos de contacto'),
-                    ),
-                  )
-                else ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _openWhatsApp(wpp, p.title),
-                      icon: const Icon(Icons.chat),
-                      label: const Text('Escribir por WhatsApp'),
-                    ),
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => launchUrl(
-                          Uri.parse('tel:+57${wpp.replaceAll(RegExp(r'\D'), '')}'),
-                          mode: LaunchMode.externalApplication),
-                      icon: const Icon(Icons.call),
-                      label: Text('Llamar: $wpp'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                ],
                 if (isOwner) ...[
                   const SizedBox(height: 12),
                   SizedBox(
@@ -545,7 +524,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: const BorderSide(color: AppColors.danger),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),
@@ -563,6 +542,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 ],
               ],
             ),
+          ),
           ),
         ],
       ),
@@ -646,7 +626,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(16)),
                     ),
                     child: const Text('Enviar denuncia'),
                   ),
@@ -692,8 +672,8 @@ class _DetailScreenState extends State<DetailScreen> {
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF7F7F8),
-          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFFEDF5F0),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -758,14 +738,71 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
+  static final _roundIcon = IconButton.styleFrom(
+    backgroundColor: Colors.white.withValues(alpha: 0.92),
+    foregroundColor: AppColors.text,
+  );
+
+  Widget _contactBar(Property p, String wpp) {
+    return Container(
+      color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_contactRevealed)
+                SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showContactForm(p),
+                      icon: const Icon(Icons.lock_open),
+                      label: const Text('Ver datos de contacto'),
+                    ),
+                  )
+              else ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openWhatsApp(wpp, p.title),
+                      icon: const Icon(Icons.chat),
+                      label: const Text('Escribir por WhatsApp'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                          Uri.parse('tel:+57${wpp.replaceAll(RegExp(r'\D'), '')}'),
+                          mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.call),
+                      label: Text('Llamar: $wpp'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _stat(IconData icon, String label, String value) {
     return Container(
       constraints: const BoxConstraints(minWidth: 96),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F7F8),
+        color: const Color(0xFFEDF5F0),
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
