@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Filters } from "@/components/Filters";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Header } from "@/components/Header";
+import { ErcadaMark } from "@/components/Brand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TOP_CITIES } from "@/lib/seo-links";
 
@@ -77,21 +78,23 @@ export default function Home() {
 
   return (
     <div className="min-h-full bg-zinc-50 dark:bg-black">
-      <Header />
+      <Header flat />
 
       {/* HERO */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-        {/* Blobs decorativos */}
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.12),transparent_40%)]" />
+      <section className="relative -mt-px overflow-hidden rounded-b-[2rem] bg-emerald-700">
+        {/* Símbolo de la marca, muy tenue, como fondo */}
+        <ErcadaMark
+          pin="#065f46"
+          letter="#065f46"
+          className="pointer-events-none absolute -right-24 -top-10 h-[36rem] w-[36rem] opacity-50"
+        />
 
-        <div className="relative mx-auto max-w-5xl px-4 py-16 text-center sm:py-24">
+        <div className="relative mx-auto max-w-5xl px-4 pb-14 pt-8 text-center sm:pb-20 sm:pt-14">
           <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
             Encuentra el lugar <br className="hidden sm:block" /> que llamarás{" "}
             <span className="text-amber-300">hogar</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-emerald-50/90">
+          <p className="mx-auto mt-4 max-w-xl text-lg text-white">
             Miles de apartamentos, casas y locales en venta y arriendo en toda
             Colombia. Busca, filtra y contacta al instante.
           </p>
@@ -172,10 +175,10 @@ export default function Home() {
           <div className="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-2">
             <button
               onClick={() => set({ type: undefined })}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium backdrop-blur transition ${
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 !filters.type
-                  ? "bg-white text-emerald-800"
-                  : "bg-white/15 text-white hover:bg-white/25"
+                  ? "bg-amber-300 text-zinc-900"
+                  : "bg-emerald-900/40 text-white hover:bg-emerald-900/60"
               }`}
             >
               Todos
@@ -186,10 +189,10 @@ export default function Home() {
                 <button
                   key={t}
                   onClick={() => set({ type: active ? undefined : t })}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium backdrop-blur transition ${
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                     active
-                      ? "bg-white text-emerald-800"
-                      : "bg-white/15 text-white hover:bg-white/25"
+                      ? "bg-amber-300 text-zinc-900"
+                      : "bg-emerald-900/40 text-white hover:bg-emerald-900/60"
                   }`}
                 >
                   {TYPE_LABELS[t]}
@@ -198,14 +201,11 @@ export default function Home() {
             })}
           </div>
         </div>
-
-        {/* Curva inferior */}
-        <div className="h-8 rounded-t-[2rem] bg-zinc-50 dark:bg-black" />
       </section>
 
       {/* RESULTADOS */}
       <main className="mx-auto max-w-6xl px-4 pb-16">
-        <div className="mb-5 mt-2 flex items-center justify-between">
+        <div className="mb-5 mt-8 flex items-center justify-between">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
             {filters.operation === "arriendo"
               ? "En arriendo"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { ErcadaMark, ErcadaWordmark } from "./Brand";
 
 function AccountMenu({
   email,
@@ -38,7 +39,7 @@ function AccountMenu({
         aria-label="Mi cuenta"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white ring-2 ring-transparent transition hover:bg-emerald-800 focus:outline-none focus:ring-emerald-300"
+        className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-emerald-800 ring-2 ring-transparent transition hover:bg-emerald-50 focus:outline-none focus:ring-amber-300"
       >
         {initial}
       </button>
@@ -110,26 +111,30 @@ function AccountMenu({
   );
 }
 
-export function Header() {
+/** `flat`: sin esquinas redondeadas, cuando sigue otra franja verde (inicio). */
+export function Header({ flat = false }: { flat?: boolean }) {
   const { user, loading, signOut } = useAuth();
 
   return (
-    <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <header
+      className={`bg-emerald-700 text-white ${flat ? "" : "rounded-b-[1.75rem]"}`}
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
         <Link
           href="/"
           aria-label="Ercada — inicio"
-          className="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white"
+          className="flex items-center gap-2 text-white"
         >
-          <span className="text-emerald-700 dark:text-emerald-400">Erca</span>da
+          <ErcadaMark className="h-10 w-10 shrink-0" />
+          <ErcadaWordmark className="h-[18px] w-auto min-[360px]:h-[22px] sm:h-7" />
         </Link>
 
-        <nav className="flex items-center gap-3 text-sm">
+        <nav className="flex items-center gap-2.5 text-sm sm:gap-3">
           <Link
             href="/publicar"
-            className="rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800"
+            className="rounded-lg bg-amber-300 px-3 py-2 min-[360px]:px-4 font-semibold text-zinc-900 transition hover:bg-amber-200"
           >
-            Publicar inmueble
+            Publicar<span className="hidden sm:inline"> inmueble</span>
           </Link>
 
           {loading ? null : user ? (
@@ -137,7 +142,7 @@ export function Header() {
           ) : (
             <Link
               href="/login"
-              className="font-medium text-zinc-700 dark:text-zinc-300"
+              className="font-medium text-white hover:underline"
             >
               Ingresar
             </Link>
@@ -147,15 +152,12 @@ export function Header() {
 
       {/* Frase + botón Mapa — fila propia, debajo del logo y "Publicar inmueble" */}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-4">
-        <p className="text-sm font-medium leading-snug text-zinc-600 sm:text-base dark:text-zinc-400">
-          Tu próximo hogar está en{" "}
-          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-            Ercada
-          </span>
+        <p className="text-sm font-medium leading-snug text-white sm:text-base">
+          Tu próximo hogar, bien cerca
         </p>
         <Link
           href="/mapa"
-          className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-700 hover:text-white hover:shadow-md sm:px-5 sm:py-2.5 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-600 dark:hover:text-white"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 sm:px-5 sm:py-2.5"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

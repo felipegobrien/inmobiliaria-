@@ -27,6 +27,8 @@ export async function generateMetadata({
       template: `%s | ${a.name}`,
     },
     description: `Catálogo de inmuebles de ${a.name}.`,
+    // Marca blanca: nunca el ícono de Ercada.
+    icons: { icon: a.avatar_url || "data:," },
   };
 }
 

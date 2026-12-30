@@ -47,25 +47,26 @@ function shortPrice(v: number): string {
 
 function pinIcon(p: MapPin): L.DivIcon {
   let bg = "#ffffff";
-  let fg = "#18181b";
+  let fg = "#10231b";
   let border = "#00000022";
   if (p.plan === "premium") {
-    bg = "#33333A";
-    fg = "#E8C66A";
-    border = "#33333A";
+    bg = "#26282c";
+    fg = "#f4d67c";
+    border = "#26282c";
   } else if (p.featured) {
-    bg = "#F97316";
-    fg = "#ffffff";
-    border = "#F97316";
+    bg = "#fcd34d";
+    fg = "#10231b";
+    border = "#fcd34d";
   }
   const star =
     p.plan === "premium"
-      ? `<span style="color:#E8C66A;margin-right:3px;">★</span>`
+      ? `<span style="color:#f4d67c;margin-right:3px;">★</span>`
       : "";
   const html = `<div style="
     background:${bg};color:${fg};border:1px solid ${border};
     padding:4px 9px;border-radius:999px;font-weight:800;font-size:12px;
     white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);
+    width:max-content;transform:translate(-50%,-50%);
     font-family:system-ui,sans-serif;display:flex;align-items:center;
     justify-content:center;text-align:center;">${star}${shortPrice(p.price)}</div>`;
   return L.divIcon({
@@ -261,13 +262,13 @@ export default function SearchMap() {
       {/* Toggle Mapa / Satélite */}
       <button
         onClick={() => setSatellite((s) => !s)}
-        className="absolute left-3 top-3 z-[1000] rounded-full bg-white px-4 py-2 text-sm font-medium shadow-lg hover:bg-zinc-100"
+        className="absolute left-14 top-3 z-[1000] rounded-full bg-white px-4 py-2 text-sm font-medium shadow-lg hover:bg-zinc-100"
       >
         {satellite ? "🗺️ Mapa" : "🛰️ Satélite"}
       </button>
 
       {/* Contador / estado */}
-      <div className="pointer-events-none absolute left-0 right-0 top-3 z-[1000] flex justify-center">
+      <div className="pointer-events-none absolute left-0 right-0 top-16 z-[1000] sm:top-3 flex justify-center">
         <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold shadow-lg">
           {loading
             ? "Buscando en esta zona…"

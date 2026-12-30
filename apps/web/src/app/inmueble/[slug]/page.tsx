@@ -134,7 +134,7 @@ export default async function PropertyDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Header />
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 lg:pb-6">
         <OwnerActions
           id={property.id}
           ownerId={property.owner_id}
@@ -150,7 +150,7 @@ export default async function PropertyDetailPage({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {property.featured && (
-                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                    <span className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-zinc-900">
                       ★ Destacado
                     </span>
                   )}
@@ -167,7 +167,15 @@ export default async function PropertyDetailPage({
                 </div>
               </div>
 
-              <h1 className="mt-3 text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+              <p className="mt-3 text-3xl font-extrabold tracking-tight text-emerald-800 dark:text-emerald-400">
+                {formatPrice(property.price)}
+                {property.operation !== "venta" && (
+                  <span className="text-base font-normal text-zinc-500">
+                    {" / mes"}
+                  </span>
+                )}
+              </p>
+              <h1 className="mt-1 text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
                 {property.title}
               </h1>
               <p className="mt-1 flex items-center gap-1 text-zinc-500">
@@ -191,16 +199,8 @@ export default async function PropertyDetailPage({
                 </p>
               )}
 
-              <p className="mt-4 text-3xl font-bold text-emerald-800 dark:text-emerald-400">
-                {formatPrice(property.price)}
-                {property.operation !== "venta" && (
-                  <span className="text-base font-normal text-zinc-500">
-                    {" / mes"}
-                  </span>
-                )}
-              </p>
               {!!property.admon_fee && (
-                <p className="text-sm text-zinc-500">
+                <p className="mt-2 text-sm text-zinc-500">
                   + Administración {formatPrice(property.admon_fee)}/mes
                 </p>
               )}
@@ -325,7 +325,7 @@ export default async function PropertyDetailPage({
             <ReportButton propertyId={property.id} />
           </div>
 
-          <div className="lg:sticky lg:top-6 lg:self-start">
+          <div id="contacto" className="scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
             <ContactPanel
               propertyId={property.id}
               title={property.title}
@@ -336,16 +336,26 @@ export default async function PropertyDetailPage({
           </div>
         </div>
       </main>
+
+      {/* En celular, el contacto siempre a la mano (como en la app) */}
+      <div className="fixed inset-x-0 bottom-0 z-[1100] bg-white p-3 shadow-[0_-6px_20px_-8px_rgb(4_120_87/0.35)] lg:hidden">
+        <a
+          href="#contacto"
+          className="block rounded-lg bg-emerald-700 py-3 text-center font-semibold text-white hover:bg-emerald-800"
+        >
+          Contactar al anunciante
+        </a>
+      </div>
     </div>
   );
 }
 
 const box =
-  "rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";
+  "rounded-2xl border border-transparent bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-400">
+    <h2 className="mb-4 text-lg font-bold text-zinc-900 dark:text-zinc-50">
       {children}
     </h2>
   );

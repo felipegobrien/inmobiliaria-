@@ -5,8 +5,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f8f5;
+  --foreground: #10231b;
   color-scheme: light;
 }
 
@@ -17,8 +17,35 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Estilo Ercada: verde y amarillo de marca, grises con un toque verde,
+   esquinas más redondas y sombras suaves. Igual que la app móvil. */
+@theme {
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-amber-300: #fcd34d;
+
+  --color-zinc-50: #f4f8f5;
+  --color-zinc-100: #eaf2ed;
+  --color-zinc-200: #dde7e1;
+  --color-zinc-300: #c3d1c9;
+  --color-zinc-400: #7d8d85;
+  --color-zinc-500: #5b6b63;
+  --color-zinc-600: #46554e;
+  --color-zinc-700: #31413a;
+  --color-zinc-800: #1e2f27;
+  --color-zinc-900: #10231b;
+
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+
+  --shadow-sm: 0 8px 20px -12px rgb(4 120 87 / 0.35);
+  --shadow-md: 0 14px 28px -12px rgb(4 120 87 / 0.4);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

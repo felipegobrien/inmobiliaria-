@@ -136,7 +136,7 @@ export default async function AgencyPropertyPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {property.featured && (
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                <span className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-zinc-900">
                   ★ Destacado
                 </span>
               )}

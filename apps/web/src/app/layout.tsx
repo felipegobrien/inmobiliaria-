@@ -25,6 +25,15 @@ export const metadata: Metadata = {
   description:
     "Portal inmobiliario: compra, vende y arrienda apartamentos, casas y más en toda Colombia.",
   applicationName: "Ercada",
+  // En metadata (y no como archivo en app/) para que los sitios de las
+  // inmobiliarias puedan usar su propio ícono.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-icon.png",
+  },
   openGraph: {
     type: "website",
     siteName: "Ercada",
@@ -46,7 +55,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: "Ercada",
   url: SITE_URL,
-  logo: `${SITE_URL}/opengraph-image`,
+  logo: `${SITE_URL}/logo.png`,
 };
 
 const siteJsonLd = {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Header } from "@/components/Header";
+import { BrandBadge } from "@/components/Brand";
 
 // Pide el correo y envía el enlace de recuperación de contraseña.
 export default function RecoverPage() {
@@ -37,8 +38,9 @@ export default function RecoverPage() {
   return (
     <div className="min-h-full bg-zinc-50 dark:bg-black">
       <Header />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-10">
-        <h1 className="mb-2 text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+      <main className="mx-auto my-8 flex w-[calc(100%-2rem)] max-w-md flex-col rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+        <BrandBadge />
+        <h1 className="mb-2 text-center text-2xl font-bold text-zinc-900 dark:text-zinc-50">
           Recuperar contraseña
         </h1>
 

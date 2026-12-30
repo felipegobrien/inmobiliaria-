@@ -1,4 +1,12 @@
 import { ImageResponse } from "next/og";
+import { MARK_LETTER, MARK_PIN, WORDMARK } from "@/components/Brand";
+
+const stroke = {
+  fill: "none",
+  strokeWidth: 10,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -15,19 +23,28 @@ export default function Image() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)",
+          background: "#047857",
           color: "white",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -2 }}>
-          <span style={{ color: "#6ee7b7" }}>Erca</span>
-          <span style={{ color: "white" }}>da</span>
-        </div>
-        <div style={{ fontSize: 36, marginTop: 12, color: "#a7f3d0" }}>
+        <svg width="230" height="230" viewBox="0 0 100 100" {...stroke}>
+          <path d={MARK_PIN} stroke="#ffffff" />
+          <path d={MARK_LETTER} stroke="#fcd34d" />
+        </svg>
+        <svg
+          width="417"
+          height="100"
+          viewBox="0 0 275 66"
+          style={{ marginTop: 14 }}
+          {...stroke}
+        >
+          <path d={WORDMARK} stroke="#ffffff" />
+        </svg>
+        <div style={{ fontSize: 36, marginTop: 34, color: "#ffffff" }}>
           Encuentra tu próximo hogar en Colombia
         </div>
-        <div style={{ fontSize: 26, marginTop: 28, color: "#d1fae5" }}>
+        <div style={{ fontSize: 26, marginTop: 14, color: "#fcd34d" }}>
           Apartamentos, casas y locales · venta y arriendo
         </div>
       </div>

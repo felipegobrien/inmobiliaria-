@@ -253,42 +253,40 @@ export default function PublicarPage() {
               {plans.map((p) => (
                 <div
                   key={p.id}
-                  className={`rounded-2xl border bg-white p-6 dark:bg-zinc-900 ${
-                    p.is_featured
-                      ? "border-2 border-amber-300"
-                      : "border-zinc-200 dark:border-zinc-800"
+                  className={`rounded-2xl p-6 shadow-sm ${
+                    p.id === "premium"
+                      ? "bg-[#26282c] text-[#f4d67c]"
+                      : p.is_featured
+                        ? "bg-emerald-700 text-white"
+                        : "bg-white text-zinc-900"
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <span className="text-lg">
                       {p.is_featured ? "⭐" : "✓"}
                     </span>
-                    <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
+                    <h2 className="text-lg font-bold">
                       {p.name}
                     </h2>
                   </div>
                   <p
-                    className={`mt-2 text-2xl font-extrabold ${
-                      p.is_featured
-                        ? "text-amber-700"
-                        : "text-emerald-800 dark:text-emerald-400"
-                    }`}
+                    className="mt-2 text-2xl font-extrabold"
                   >
                     {p.price === 0 ? "Gratis" : formatPrice(p.price)}
                   </p>
-                  <p className="text-sm text-zinc-500">
+                  <p className="text-sm">
                     por {p.duration_days} días
                   </p>
                   {p.description && (
-                    <p className="mt-2 text-sm text-zinc-500">{p.description}</p>
+                    <p className="mt-2 text-sm">{p.description}</p>
                   )}
                   <button
                     onClick={() => pickPlan(p)}
                     disabled={publishing}
-                    className={`mt-4 w-full rounded-lg py-3 font-medium text-white disabled:opacity-50 ${
+                    className={`mt-4 w-full rounded-lg py-3 font-semibold disabled:opacity-50 ${
                       p.is_featured
-                        ? "bg-amber-600 hover:bg-amber-700"
-                        : "bg-emerald-700 hover:bg-emerald-800"
+                        ? "bg-amber-300 text-zinc-900 hover:bg-amber-200"
+                        : "bg-emerald-700 text-white hover:bg-emerald-800"
                     }`}
                   >
                     {publishing

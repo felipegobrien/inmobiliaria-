@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TYPE_LABELS } from "@inmo/shared";
 import { TOP_CITIES, TOP_TYPES } from "@/lib/seo-links";
+import { ErcadaMark, ErcadaWordmark } from "./Brand";
 
 /**
  * Pie de página global con enlaces internos (SEO).
@@ -91,9 +92,15 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-100 pt-6 text-sm text-zinc-500 dark:border-zinc-800/60 sm:flex-row">
           <div className="flex items-center gap-5">
-            <Link href="/" className="text-base font-extrabold tracking-tight">
-              <span className="text-emerald-700 dark:text-emerald-400">Erca</span>
-              <span className="text-zinc-900 dark:text-white">da</span>
+            <Link
+              href="/"
+              aria-label="Ercada — inicio"
+              className="flex items-center gap-2 text-emerald-700"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700">
+                <ErcadaMark className="h-6 w-6" />
+              </span>
+              <ErcadaWordmark className="h-5 w-auto" />
             </Link>
             <Link
               href="/blog"
