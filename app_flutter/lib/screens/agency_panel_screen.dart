@@ -7,6 +7,7 @@ import '../models/property.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../services/app_events.dart';
+import 'agency_domain_screen.dart';
 import 'agency_site_screen.dart';
 import 'crop_screen.dart';
 import '../widgets/brand.dart';
@@ -30,7 +31,6 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
   int _totalViews = 0;
   int _totalContacts = 0;
 
-  final _domainCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _whatsappCtrl = TextEditingController();
 
@@ -42,7 +42,6 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
 
   @override
   void dispose() {
-    _domainCtrl.dispose();
     _phoneCtrl.dispose();
     _whatsappCtrl.dispose();
     super.dispose();
@@ -53,7 +52,6 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
     try {
       final p = await PropertyService.myAgencyProfile();
       if (p != null) {
-        _domainCtrl.text = (p['agency_domain'] as String?) ?? '';
         _phoneCtrl.text = (p['phone'] as String?) ?? '';
         _whatsappCtrl.text = (p['whatsapp'] as String?) ?? '';
         final stats =
@@ -118,34 +116,6 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
     } catch (e) {
       if (mounted) setState(() => _uploadingLogo = false);
       _msg('Error: $e');
-    }
-  }
-
-  Future<void> _saveDomain() async {
-    var domain = _domainCtrl.text
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'^https?://'), '')
-        .replaceAll(RegExp(r'/.*$'), '');
-    _domainCtrl.text = domain;
-    if (domain.isNotEmpty &&
-        !RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
-            .hasMatch(domain)) {
-      _msg('Dominio inválido. Ej: miinmobiliaria.com');
-      return;
-    }
-    try {
-      await PropertyService.updateMyAgencyProfile(
-          {'agency_domain': domain.isEmpty ? null : domain});
-      _msg(domain.isEmpty
-          ? 'Dominio quitado. Tu página vuelve a su enlace de Ercada.'
-          : 'Dominio guardado. Falta activarlo: avísanos para conectarlo.');
-      _load();
-    } catch (e) {
-      final s = e.toString();
-      _msg(s.contains('idx_profiles_agency_domain') || s.contains('duplicate')
-          ? 'Ese dominio ya está en uso por otra inmobiliaria.'
-          : 'Error: $e');
     }
   }
 
@@ -383,32 +353,30 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
 
             // ---- Dominio propio ----
             _card(Icons.language_outlined, 'Dominio propio', [
-              const Text(
-                'Conecta tu propio dominio (ej. miinmobiliaria.com) para que '
-                'tu sitio y los enlaces de tu app usen tu marca al 100%.',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _domainCtrl,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                decoration:
-                    const InputDecoration(hintText: 'ej. miinmobiliaria.com'),
+              Text(
+                _domain != null
+                    ? 'Tu página ya sale en $_domain.'
+                    : 'Si ya compraste un dominio, tu página puede salir ahí.',
+                style:
+                    const TextStyle(fontSize: 13, color: AppColors.textMuted),
               ),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _saveDomain,
-                  child: const Text('Guardar dominio'),
+                child: OutlinedButton(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const AgencyDomainScreen()),
+                    );
+                    _load(); // el enlace pudo cambiar
+                  },
+                  style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14)),
+                  child: Text(
+                      _domain != null ? 'Ver mi dominio' : 'Conectar mi dominio'),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Después de guardarlo, escríbenos para activarlo: te indicamos '
-                'la configuración DNS de tu dominio y queda funcionando.',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ]),
 

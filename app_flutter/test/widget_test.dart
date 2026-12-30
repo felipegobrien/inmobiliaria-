@@ -20,6 +20,7 @@ import 'package:inmobiliaria/services/favorites_manager.dart';
 import 'package:inmobiliaria/services/supabase_service.dart';
 import 'package:inmobiliaria/theme.dart';
 import 'package:inmobiliaria/screens/account_screen.dart';
+import 'package:inmobiliaria/screens/agency_domain_screen.dart';
 import 'package:inmobiliaria/screens/agency_panel_screen.dart';
 import 'package:inmobiliaria/screens/agency_register_screen.dart';
 import 'package:inmobiliaria/screens/agency_screen.dart';
@@ -49,6 +50,9 @@ final _agencyRequests = <Map<String, dynamic>>[];
 // Personalizaciones guardadas, y si el servidor debe fallar.
 final _sites = <Map<String, dynamic>>[];
 bool _siteFails = false;
+
+// Dominio de la inmobiliaria en el servidor simulado.
+Map<String, dynamic> _domain = {'domain': null};
 // Wompi entrega el QR como SVG.
 final _svgQr = 'data:image/svg+xml;base64,${base64Encode(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 5h1v2H6z"/></svg>'))}';
 
@@ -90,6 +94,27 @@ Future<http.Response> _fakeServer(http.Request r) async {
       'access_token': 'prueba', 'token_type': 'bearer', 'expires_in': 3600,
       'refresh_token': 'prueba', 'user': user,
     };
+  } else if (path.endsWith('/functions/v1/dominios')) {
+    final b = jsonDecode(r.body) as Map<String, dynamic>;
+    if (b['domain'] == 'usado.com') {
+      return http.Response(
+          jsonEncode({'error': 'Ese dominio ya lo está usando otra inmobiliaria.'}),
+          400,
+          request: r,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }
+    if (b['action'] == 'save') {
+      _domain = {
+        'domain': b['domain'], 'status': 'pendiente',
+        'records': [
+          {'type': 'A', 'name': '@', 'value': '192.0.2.10', 'ok': false},
+          {'type': 'CNAME', 'name': 'www',
+            'value': '1a2b3c4d5e6f7a8b.vercel-dns-017.example', 'ok': true},
+        ],
+      };
+    }
+    if (b['action'] == 'remove') _domain = {'domain': null};
+    body = _domain;
   } else if (path.endsWith('/functions/v1/wompi')) {
     final b = jsonDecode(r.body) as Map<String, dynamic>;
     if (!_payReady) {
@@ -601,6 +626,55 @@ void main() {
     _siteFails = true;
     await show(t, '30_inmo_pagina_error', screen,
         then: () async => expect(find.text('Reintentar'), findsOneWidget));
+  });
+
+  testWidgets('Inmobiliaria: conectar su dominio', (t) async {
+    Future<void> tap(String text) async {
+      await t.ensureVisible(find.text(text));
+      await t.pump();
+      await t.tap(find.text(text));
+      for (var i = 0; i < 3; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    const screen = AgencyDomainScreen();
+    await show(t, '31_dominio', screen, then: () async {
+      await t.enterText(find.byType(TextField), 'usado.com');
+      await t.pump();
+      await tap('Continuar');
+      expect(find.textContaining('otra inmobiliaria'), findsOneWidget);
+    });
+    await show(t, '32_dominio_registros', screen, then: () async {
+      if (_domain['domain'] == null) {
+        await t.enterText(find.byType(TextField), 'casas.example');
+        await t.pump();
+        await tap('Continuar');
+      }
+      expect(find.text('192.0.2.10'), findsOneWidget);
+      expect(find.text('Falta'), findsOneWidget);
+    });
+    await show(t, '33_dominio_revisar', screen, then: () async {
+      await tap('Revisar ahora');
+      expect(find.textContaining('Todavía no vemos'), findsOneWidget);
+    });
+    _domain['status'] = 'activo';
+    await show(t, '34_dominio_activo', screen,
+        then: () async => expect(find.text('Abrir mi página'), findsOneWidget));
+    await show(t, '35_dominio_quitar', screen, then: () async {
+      if (_domain['domain'] == null) return; // ya se quitó en la otra medida
+      await tap('Quitar dominio');
+      await t.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Quitar dominio')));
+      for (var i = 0; i < 3; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 400));
+      }
+      expect(find.text('Continuar'), findsOneWidget);
+    });
   });
 
   test('Enlace de la página de cada inmobiliaria', () {

@@ -660,6 +660,20 @@ class PropertyService {
         : '${Config.siteUrl}/sitio/$slug';
   }
 
+  /// Dominio propio: consultar ('status'), conectar ('save') o quitar ('remove').
+  /// Si el servidor explica el problema, lanza ese texto (String).
+  static Future<Map<String, dynamic>> agencyDomain(
+      Map<String, dynamic> body) async {
+    try {
+      final r = await supabase.functions.invoke('dominios', body: body);
+      return Map<String, dynamic>.from(r.data as Map);
+    } on FunctionException catch (e) {
+      final d = e.details;
+      if (d is Map && d['error'] is String) throw d['error'] as String;
+      rethrow;
+    }
+  }
+
   /// Personalización de la página de la inmobiliaria, o null si no ha guardado.
   static Future<Map<String, dynamic>?> myAgencySite() async {
     final user = supabase.auth.currentUser;

@@ -4,13 +4,13 @@ export type Kind =
   | 'solicitud' | 'registro' | 'contacto' | 'publicacion' | 'pago' | 'denuncia'
   // Para la persona
   | 'recibida' | 'aprobada' | 'rechazada' | 'interesado'
-  | 'bienvenida' | 'publicado' | 'porvencer' | 'recibo';
+  | 'bienvenida' | 'publicado' | 'porvencer' | 'recibo' | 'dominio';
 
 // Avisos para la persona, con el motivo que va al pie.
 const AGENCY = 'registraste una inmobiliaria en Ercada';
 const LISTING = 'publicaste un inmueble en Ercada';
 const TO_USER: Partial<Record<Kind, string>> = {
-  recibida: AGENCY, aprobada: AGENCY, rechazada: AGENCY,
+  recibida: AGENCY, aprobada: AGENCY, rechazada: AGENCY, dominio: AGENCY,
   interesado: LISTING, publicado: LISTING, porvencer: LISTING,
   bienvenida: 'creaste una cuenta en Ercada',
   recibo: 'hiciste un pago en Ercada',
@@ -197,6 +197,15 @@ export function buildMail(pending: Pending, env: MailEnv, promoDays: number) {
       ];
       lines = ['Guarda este correo como comprobante. Si tienes alguna duda, respóndelo.'];
       break;
+    case 'dominio': {
+      const domain = oneLine(d.domain, 100);
+      subject = `Tu página ya funciona en ${domain}`;
+      title = 'Tu dominio ya funciona';
+      sub = `Tu página ya sale en ${domain}.`;
+      lines = ['Compártelo con tus clientes. El enlace anterior de Ercada también sigue funcionando.'];
+      actions = [['Ver mi página', `https://${domain}`]];
+      break;
+    }
     case 'recibida':
       subject = 'Recibimos la solicitud de tu inmobiliaria';
       title = 'Recibimos tu solicitud';

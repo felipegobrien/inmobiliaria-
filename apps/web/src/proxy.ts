@@ -27,8 +27,8 @@ async function agencySlugForDomain(host: string): Promise<string | null> {
       `${base}/rest/v1/profiles?select=agency_slug&agency_domain=ilike.${encodeURIComponent(host)}&limit=1`,
       {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
-        // Cachea el mapeo dominio→slug 5 minutos para no consultar en cada página.
-        next: { revalidate: 300 },
+        // Cachea el mapeo dominio→slug 1 minuto para no consultar en cada página.
+        next: { revalidate: 60 },
       },
     );
     if (!res.ok) return null;
@@ -41,6 +41,19 @@ async function agencySlugForDomain(host: string): Promise<string | null> {
 
 // Copia del sitio en Vercel: se redirige a ercada.com para no duplicar contenido.
 const OLD_HOST = "inmobiliaria-web-blush.vercel.app";
+
+const notReady = () =>
+  new NextResponse(
+    `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Página en activación</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:20vh 24px;color:#18181b"><h1 style="font-size:24px">Esta página se está activando</h1><p>Vuelve a abrirla en unos minutos.</p>`,
+    {
+      status: 503,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": "300",
+      },
+    },
+  );
 
 export default async function proxy(request: NextRequest) {
   const host = request.nextUrl.hostname.toLowerCase();
@@ -65,7 +78,12 @@ export default async function proxy(request: NextRequest) {
   }
 
   const slug = subdomain ?? (await agencySlugForDomain(host));
-  if (!slug) return NextResponse.next();
+  if (!slug) {
+    // Dominio que ya apunta aquí pero aún no se activa: no mostrar el portal.
+    return process.env.VERCEL_ENV === "production"
+      ? notReady()
+      : NextResponse.next();
+  }
 
   const { pathname } = request.nextUrl;
   // Ya apunta al sitio de la inmobiliaria: no reescribir de nuevo.
