@@ -48,6 +48,8 @@ export interface AgencyRequest {
   phone: string | null;
   city: string | null;
   description: string | null;
+  website: string | null;
+  logo_url: string | null;
   status: string; // pendiente | aprobada | rechazada
   created_at: string;
 }

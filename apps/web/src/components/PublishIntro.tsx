@@ -152,6 +152,16 @@ export function PublishIntro({
           </div>
         </div>
       </section>
+
+      <p className="text-center text-zinc-600">
+        ¿Tienes una inmobiliaria?{" "}
+        <Link
+          href="/inmobiliarias"
+          className="font-semibold text-emerald-800 underline-offset-4 hover:underline"
+        >
+          Regístrala gratis
+        </Link>
+      </p>
     </div>
   );
 }

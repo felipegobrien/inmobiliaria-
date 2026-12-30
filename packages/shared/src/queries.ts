@@ -434,10 +434,28 @@ export async function createAgencyRequest(
     phone?: string | null;
     city?: string | null;
     description?: string | null;
+    website?: string | null;
+    logo_url?: string | null;
   },
 ): Promise<void> {
   const { error } = await supabase.from('agency_requests').insert(input);
   if (error) throw error;
+}
+
+/** Última solicitud de inmobiliaria de una cuenta. */
+export async function getMyAgencyRequest(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<AgencyRequest | null> {
+  const { data, error } = await supabase
+    .from('agency_requests')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as AgencyRequest) ?? null;
 }
 
 /** Solicitudes de inmobiliaria (admin). */
@@ -502,6 +520,7 @@ export async function getAgencyByParam(
   verified: boolean;
   role: string;
   avatar_url: string | null;
+  city: string | null;
 } | null> {
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -509,7 +528,7 @@ export async function getAgencyByParam(
     );
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, company, verified, role, avatar_url')
+    .select('id, full_name, company, verified, role, avatar_url, city')
     .eq(isUuid ? 'id' : 'agency_slug', param)
     .maybeSingle();
   if (error) throw error;

@@ -78,6 +78,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   urls.push({
+    url: `${SITE_URL}/inmobiliarias`,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  });
+  urls.push({
     url: `${SITE_URL}/acerca-de`,
     changeFrequency: "yearly",
     priority: 0.3,

@@ -457,6 +457,14 @@ class _AdminScreenState extends State<AdminScreen> {
           if (r['nit'] != null) Text('NIT: ${r['nit']}', style: const TextStyle(fontSize: 13)),
           if (r['phone'] != null) Text('📞 ${r['phone']}', style: const TextStyle(fontSize: 13)),
           if (r['city'] != null) Text('📍 ${r['city']}', style: const TextStyle(fontSize: 13)),
+          if (r['website'] != null) Text('🌐 ${r['website']}', style: const TextStyle(fontSize: 13)),
+          if (r['logo_url'] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Image.network(r['logo_url'] as String,
+                  height: 56,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ),
           if (r['description'] != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),

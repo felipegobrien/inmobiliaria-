@@ -91,7 +91,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-100 pt-6 text-sm text-zinc-500 dark:border-zinc-800/60 sm:flex-row">
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
               href="/"
               aria-label="Ercada — inicio"
@@ -107,6 +107,12 @@ export function SiteFooter() {
               className="font-medium hover:text-emerald-700 dark:hover:text-emerald-400"
             >
               Blog
+            </Link>
+            <Link
+              href="/inmobiliarias"
+              className="font-medium hover:text-emerald-700 dark:hover:text-emerald-400"
+            >
+              Inmobiliarias
             </Link>
             <Link
               href="/acerca-de"

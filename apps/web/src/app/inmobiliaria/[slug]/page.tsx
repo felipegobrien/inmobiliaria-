@@ -51,7 +51,7 @@ export default async function AgencyPage({
               <img
                 src={agency.avatar_url}
                 alt={name}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             ) : (
               <span className="text-3xl text-emerald-700">🏠</span>
@@ -67,6 +67,7 @@ export default async function AgencyPage({
               )}
             </h1>
             <p className="text-sm text-zinc-500">
+              {agency.city ? `${agency.city} · ` : ""}
               {properties.length} inmuebles publicados
             </p>
           </div>

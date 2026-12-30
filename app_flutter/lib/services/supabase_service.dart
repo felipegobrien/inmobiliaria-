@@ -497,6 +497,8 @@ class PropertyService {
     String? phone,
     String? city,
     String? description,
+    String? website,
+    String? logoUrl,
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return;
@@ -507,7 +509,22 @@ class PropertyService {
       'phone': phone,
       'city': city,
       'description': description,
+      'website': website,
+      'logo_url': logoUrl,
     });
+  }
+
+  /// Última solicitud de inmobiliaria de esta cuenta.
+  static Future<Map<String, dynamic>?> myAgencyRequest() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return null;
+    final data = await supabase
+        .from('agency_requests')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', ascending: false)
+        .limit(1);
+    return data.isEmpty ? null : data.first;
   }
 
   static Future<List<Map<String, dynamic>>> agencyRequests() async {

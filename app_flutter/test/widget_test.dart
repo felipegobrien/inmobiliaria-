@@ -19,6 +19,7 @@ import 'package:inmobiliaria/models/property.dart';
 import 'package:inmobiliaria/services/favorites_manager.dart';
 import 'package:inmobiliaria/theme.dart';
 import 'package:inmobiliaria/screens/account_screen.dart';
+import 'package:inmobiliaria/screens/agency_register_screen.dart';
 import 'package:inmobiliaria/screens/detail_screen.dart';
 import 'package:inmobiliaria/screens/favorites_screen.dart';
 import 'package:inmobiliaria/screens/home_screen.dart';
@@ -37,6 +38,9 @@ final _inquiries = <Map<String, dynamic>>[];
 final _payments = <Map<String, dynamic>>[];
 String _payStatus = 'PENDING';
 bool _payReady = true;
+
+// Solicitudes de inmobiliaria que recibió el servidor simulado.
+final _agencyRequests = <Map<String, dynamic>>[];
 // Wompi entrega el QR como SVG.
 final _svgQr = 'data:image/svg+xml;base64,${base64Encode(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 5h1v2H6z"/></svg>'))}';
 
@@ -102,6 +106,13 @@ Future<http.Response> _fakeServer(http.Request r) async {
     body = r.url.queryParameters['id'] != null ? [_props.first] : _props;
   } else if (path.endsWith('/inquiries') && r.method == 'POST') {
     _inquiries.add(jsonDecode(r.body) as Map<String, dynamic>);
+  } else if (path.endsWith('/agency_requests')) {
+    if (r.method == 'POST') {
+      _agencyRequests.add({
+        ...jsonDecode(r.body) as Map<String, dynamic>, 'status': 'pendiente',
+      });
+    }
+    body = _agencyRequests.reversed.toList();
   } else if (path.endsWith('/favorites')) {
     body = [
       for (final p in _props) {'property_id': p['id'], 'property': p}
@@ -403,6 +414,49 @@ void main() {
       expect(find.textContaining('todavía no están activos'), findsOneWidget);
     });
     _payReady = true;
+  });
+
+  testWidgets('Inmobiliaria: exige los datos, envía y muestra el estado',
+      (t) async {
+    await show(t, '21_inmobiliaria', const AgencyRegisterScreen(),
+        then: () async {
+      _agencyRequests.clear();
+      final send = find.text('Enviar solicitud');
+      await t.scrollUntilVisible(send, 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.tap(send);
+      await t.pump();
+      expect(_agencyRequests, isEmpty);
+      await t.drag(find.byType(ListView), const Offset(0, 900));
+      await t.pump(const Duration(milliseconds: 400));
+    });
+    await show(t, '22_inmobiliaria_estado', const AgencyRegisterScreen(),
+        then: () async {
+      _agencyRequests.clear();
+      Finder field(String l) => find.widgetWithText(TextField, l);
+      for (final (label, text) in [
+        ('Nombre de la inmobiliaria *', 'Inmobiliaria Ejemplo'),
+        ('Ciudad *', 'Medellín'),
+      ]) {
+        await t.scrollUntilVisible(field(label), 100,
+            scrollable: find.byType(Scrollable).first);
+        await t.enterText(field(label), text);
+      }
+      final send = find.text('Enviar solicitud');
+      await t.scrollUntilVisible(send, 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.tap(send);
+      for (var i = 0; i < 4; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(_agencyRequests.single['company'], 'Inmobiliaria Ejemplo');
+      expect(_agencyRequests.single['phone'], '3005550199');
+      expect(find.text('En revisión'), findsOneWidget);
+      _agencyRequests.clear();
+    });
+    _agencyRequests.clear();
   });
 
   testWidgets('Publicar', (t) async {

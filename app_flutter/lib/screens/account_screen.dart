@@ -8,6 +8,7 @@ import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'admin_screen.dart';
 import 'agency_panel_screen.dart';
+import 'agency_register_screen.dart';
 import 'reported_screen.dart';
 import 'crop_screen.dart';
 import '../widgets/brand.dart';
@@ -336,6 +337,28 @@ class _AccountScreenState extends State<AccountScreen> {
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 28, vertical: 13),
+                      ),
+                    ),
+                  ),
+                if (_role != null && _role != 'inmobiliaria' && _role != 'admin')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const AgencyRegisterScreen()),
+                        );
+                        _loadRole();
+                      },
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: const Text('Tengo una inmobiliaria'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 13),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),
