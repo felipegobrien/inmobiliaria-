@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../theme.dart';
+import '../widgets/satellite_layers.dart';
 
 /// Selector de ubicación: el usuario mueve el mapa y el pin del centro
 /// marca dónde queda la propiedad. Devuelve el LatLng elegido.
@@ -31,12 +32,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               maxZoom: 19,
             ),
             children: [
-              TileLayer(
-                urlTemplate:
-                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                subdomains: const ['a', 'b', 'c', 'd'],
-                userAgentPackageName: 'com.example.inmobiliaria',
-              ),
+              ...satelliteLayers(),
             ],
           ),
 
@@ -46,7 +42,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               // sube el ícono para que la punta quede en el centro exacto
               padding: EdgeInsets.only(bottom: 40),
               child: Icon(Icons.location_pin,
-                  size: 48, color: AppColors.primary),
+                  size: 48,
+                  color: AppColors.primary,
+                  shadows: [Shadow(color: Colors.white, blurRadius: 6)]),
             ),
           ),
 

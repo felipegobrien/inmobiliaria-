@@ -12,6 +12,7 @@ import '../services/app_events.dart';
 import 'detail_screen.dart';
 import 'location_picker_screen.dart';
 import '../widgets/brand.dart';
+import '../widgets/satellite_layers.dart';
 
 const _operations = ['venta', 'arriendo', 'venta_arriendo'];
 
@@ -555,13 +556,7 @@ class _PublishScreenState extends State<PublishScreen> {
                                     flags: InteractiveFlag.none),
                               ),
                               children: [
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                                  subdomains: const ['a', 'b', 'c', 'd'],
-                                  userAgentPackageName:
-                                      'com.example.inmobiliaria',
-                                ),
+                                ...satelliteLayers(),
                                 MarkerLayer(markers: [
                                   Marker(
                                     point: _picked!,
@@ -569,7 +564,13 @@ class _PublishScreenState extends State<PublishScreen> {
                                     height: 44,
                                     alignment: Alignment.topCenter,
                                     child: const Icon(Icons.location_pin,
-                                        color: AppColors.primary, size: 40),
+                                        color: AppColors.primary,
+                                        size: 40,
+                                        shadows: [
+                                          Shadow(
+                                              color: Colors.white,
+                                              blurRadius: 6)
+                                        ]),
                                   ),
                                 ]),
                               ],

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, useMap, useMapEvents } from "react-leaflet";
+import { SatelliteTiles } from "./SatelliteTiles";
 import "leaflet/dist/leaflet.css";
 
 // Lee el centro del mapa cada vez que se mueve (paradigma "pin fijo en el centro").
@@ -50,10 +51,7 @@ export default function MapPicker({
         className="h-full w-full"
         scrollWheelZoom
       >
-        <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
-          attribution="&copy; OpenStreetMap &copy; CARTO"
-        />
+        <SatelliteTiles />
         <CenterWatcher onChange={onChange} />
         <Recenter center={recenter} />
       </MapContainer>
@@ -65,6 +63,8 @@ export default function MapPicker({
           height="36"
           viewBox="0 0 24 24"
           fill="#047857"
+          stroke="#fff"
+          strokeWidth={1}
           style={{ transform: "translateY(-14px)" }}
         >
           <path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z" />

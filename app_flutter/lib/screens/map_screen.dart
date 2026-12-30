@@ -9,6 +9,7 @@ import '../models/property.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../widgets/property_card.dart';
+import '../widgets/satellite_layers.dart';
 import 'detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
@@ -32,7 +33,6 @@ class _MapScreenState extends State<MapScreen> {
   List<({String label, double lat, double lng})> _suggestions = [];
   bool _loading = false;
   bool _searching = false;
-  bool _satellite = false;
 
   /// Mientras escribe, busca sugerencias de lugares cercanos a la vista.
   void _onPlaceChanged(String v) {
@@ -230,26 +230,7 @@ class _MapScreenState extends State<MapScreen> {
               onTap: (_, __) => _closeCard(),
             ),
             children: [
-              if (_satellite) ...[
-                // Vista satélite (Esri World Imagery) + nombres de calles/lugares
-                TileLayer(
-                  urlTemplate:
-                      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                  userAgentPackageName: 'com.example.inmobiliaria',
-                ),
-                TileLayer(
-                  urlTemplate:
-                      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                  userAgentPackageName: 'com.example.inmobiliaria',
-                ),
-              ] else
-                TileLayer(
-                  // Mapa claro con detalle de lugares/calles (CartoDB Voyager).
-                  urlTemplate:
-                      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                  subdomains: const ['a', 'b', 'c', 'd'],
-                  userAgentPackageName: 'com.example.inmobiliaria',
-                ),
+              ...satelliteLayers(),
               MarkerClusterLayerWidget(
                 options: MarkerClusterLayerOptions(
                   maxClusterRadius: 50,
@@ -484,39 +465,6 @@ class _MapScreenState extends State<MapScreen> {
               child: _circleButton(
                 icon: Icons.my_location,
                 onTap: () => _locate(),
-              ),
-            ),
-            // Toggle Mapa / Satélite
-            Positioned(
-              left: 12,
-              bottom: MediaQuery.of(context).padding.bottom + 24,
-              child: GestureDetector(
-                onTap: () => setState(() => _satellite = !_satellite),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 8),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(_satellite ? Icons.map_outlined : Icons.satellite_alt,
-                          size: 18, color: AppColors.text),
-                      const SizedBox(width: 6),
-                      Text(_satellite ? 'Mapa' : 'Satélite',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text)),
-                    ],
-                  ),
-                ),
               ),
             ),
           ],
