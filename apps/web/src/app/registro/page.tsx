@@ -17,7 +17,7 @@ export default function RegistroPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"" | "creada" | "confirmar">("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,11 +42,7 @@ export default function RegistroPage() {
     }
 
     // Si el proyecto exige confirmar email, no habrá sesión inmediata.
-    if (data.session) {
-      router.push(getRedirect());
-    } else {
-      setDone(true);
-    }
+    setDone(data.session ? "creada" : "confirmar");
     setLoading(false);
   };
 
@@ -56,10 +52,24 @@ export default function RegistroPage() {
       <main className="mx-auto my-8 flex w-[calc(100%-2rem)] max-w-md flex-col rounded-2xl bg-white p-6 shadow-sm sm:p-8">
         <BrandBadge />
         <h1 className="mb-6 text-center text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-          Crear cuenta
+          {done === "creada" ? "Tu cuenta quedó creada" : "Crear cuenta"}
         </h1>
 
-        {done ? (
+        {done === "creada" ? (
+          <div role="status" className="flex flex-col gap-5 text-center">
+            <p className="text-zinc-700 dark:text-zinc-300">
+              Ya iniciaste sesión. En unos minutos te llegará un correo de
+              bienvenida a <b className="break-all">{email}</b>. Si no lo ves,
+              revisa la carpeta de spam.
+            </p>
+            <button
+              onClick={() => router.push(getRedirect())}
+              className="rounded-lg bg-emerald-700 py-3 font-medium text-white hover:bg-emerald-800"
+            >
+              Continuar
+            </button>
+          </div>
+        ) : done === "confirmar" ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
             ¡Listo! Te enviamos un correo para confirmar tu cuenta. Revisa tu
             bandeja de entrada y luego{" "}

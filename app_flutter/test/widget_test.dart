@@ -281,6 +281,35 @@ void main() {
     expect(Supabase.instance.client.auth.currentUser, isNull);
   });
 
+  testWidgets('Registro: avisa que la cuenta quedó creada', (t) async {
+    await show(t, '36_cuenta_creada', const AccountScreen(), login: false,
+        then: () async {
+      // La segunda medida empieza otra vez sin sesión.
+      if (Supabase.instance.client.auth.currentUser != null) {
+        await t.runAsync(() => Supabase.instance.client.auth.signOut());
+        await t.pump(const Duration(milliseconds: 400));
+      }
+      await t.tap(find.text('Crear cuenta').first);
+      await t.pump(const Duration(milliseconds: 400));
+      Finder field(String hint) => find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.hintText == hint);
+      await t.enterText(field('Nombre completo'), 'Persona Ejemplo');
+      await t.enterText(field('Correo electrónico'), 'correo@ejemplo.com');
+      await t.enterText(field('Contraseña'), 'prueba123');
+      final send = find.widgetWithText(ElevatedButton, 'Crear cuenta');
+      await t.ensureVisible(send);
+      await t.pump();
+      await t.tap(send);
+      for (var i = 0; i < 5; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 400));
+      }
+      expect(find.text('Tu cuenta quedó creada'), findsOneWidget);
+      expect(find.textContaining('correo@ejemplo.com'), findsWidgets);
+    });
+  });
+
   testWidgets('Publicar sin sesión: explica y lleva a crear cuenta', (t) async {
     await show(t, '12_publicar_sin_sesion', const PlanSelectionScreen(),
         login: false,

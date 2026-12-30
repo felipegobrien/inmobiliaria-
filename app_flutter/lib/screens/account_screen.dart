@@ -237,6 +237,8 @@ class _AccountScreenState extends State<AccountScreen> {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text(
                   'Revisa tu correo para confirmar la cuenta.')));
+        } else if (mounted) {
+          await showAccountCreated(context, _email.text.trim());
         }
       }
     } on AuthException catch (e) {
@@ -531,3 +533,26 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 }
+
+/// Confirma a la persona que su cuenta quedó creada.
+Future<void> showAccountCreated(BuildContext context, String email) =>
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.check_circle,
+            size: 48, color: AppColors.primary),
+        title: const Text('Tu cuenta quedó creada',
+            textAlign: TextAlign.center),
+        content: Text(
+          'Ya iniciaste sesión. En unos minutos te llegará un correo de '
+          'bienvenida a $email. Si no lo ves, revisa la carpeta de spam.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Continuar')),
+        ],
+      ),
+    );
