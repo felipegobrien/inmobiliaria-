@@ -477,6 +477,9 @@ function Active({
       <Link href="/publicar" className={primary}>
         Publicar inmueble
       </Link>
+      <Link href="/inmobiliarias/cargar" className={`${linkButton} mt-2 block font-semibold`}>
+        Subir muchos desde Excel
+      </Link>
       <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-3 font-semibold text-emerald-800">
         <Link href="/mis-inmuebles">Mis inmuebles</Link>
         <Link href="/perfil">Editar mis datos</Link>
