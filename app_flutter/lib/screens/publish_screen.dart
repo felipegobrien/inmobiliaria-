@@ -11,6 +11,7 @@ import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'detail_screen.dart';
 import 'location_picker_screen.dart';
+import 'payment_screen.dart';
 import '../widgets/brand.dart';
 import '../widgets/satellite_layers.dart';
 
@@ -251,10 +252,11 @@ class _PublishScreenState extends State<PublishScreen> {
       } else {
         final plan = widget.plan!;
         final now = DateTime.now();
-        payload['plan'] = plan.id;
-        payload['featured'] = plan.isFeatured;
-        payload['featured_at'] =
-            plan.isFeatured ? now.toIso8601String() : null;
+        // Un plan de pago sale gratis y se destaca cuando Wompi confirme.
+        final featured = plan.isFeatured && plan.price == 0;
+        payload['plan'] = plan.price > 0 ? 'estandar' : plan.id;
+        payload['featured'] = featured;
+        payload['featured_at'] = featured ? now.toIso8601String() : null;
         payload['expires_at'] =
             now.add(Duration(days: plan.durationDays)).toIso8601String();
       }
@@ -277,6 +279,14 @@ class _PublishScreenState extends State<PublishScreen> {
         Navigator.pop(context, true);
       } else {
         _clear();
+        if (widget.plan!.price > 0) {
+          await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => PaymentScreen(propertyId: id)));
+          bumpRefresh();
+          if (!mounted) return;
+        }
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => DetailScreen(propertyId: id)));
       }

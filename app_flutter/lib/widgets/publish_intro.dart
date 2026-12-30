@@ -154,6 +154,19 @@ class PublishIntro extends StatelessWidget {
             Text(detail,
                 style:
                     const TextStyle(color: AppColors.textMuted, height: 1.35)),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onStart,
+                style: main
+                    ? null
+                    : ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.text),
+                child: Text(main ? 'Empezar gratis' : 'Elegir Destacado'),
+              ),
+            ),
           ],
         ),
       );

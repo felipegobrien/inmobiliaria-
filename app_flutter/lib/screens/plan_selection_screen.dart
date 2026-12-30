@@ -74,15 +74,8 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     }
   }
 
-  Future<void> _choosePlan(Plan plan) async {
-    if (plan.price > 0) {
-      final ok = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => PaymentScreen(plan: plan)),
-      );
-      if (ok != true) return;
-    }
-    if (!mounted) return;
+  void _choosePlan(Plan plan) {
+    // Si es de pago, se cobra al final, con el inmueble ya publicado.
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => PublishScreen(plan: plan)),
@@ -277,97 +270,3 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
   }
 }
 
-// Paso de pago (transferencia Bancolombia, manual por ahora).
-class PaymentScreen extends StatefulWidget {
-  final Plan plan;
-  const PaymentScreen({super.key, required this.plan});
-
-  @override
-  State<PaymentScreen> createState() => PaymentScreenState();
-}
-
-class PaymentScreenState extends State<PaymentScreen> {
-  String _info = '';
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    PropertyService.getSetting('bancolombia_info').then((v) {
-      if (mounted) {
-        setState(() {
-          _info = v ?? 'Datos de pago no configurados.';
-          _loading = false;
-        });
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const BrandTitle('Pago del plan')),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        const Icon(Icons.star, color: Color(0xFFD97706)),
-                        const SizedBox(width: 8),
-                        Text('Plan ${widget.plan.name}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: 16)),
-                      ]),
-                      const SizedBox(height: 6),
-                      Text(formatPrice(widget.plan.price),
-                          style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF92400E))),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text('Transferencia Bancolombia',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(_info,
-                      style: const TextStyle(height: 1.5, fontSize: 14)),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Ya hice la transferencia, continuar'),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Tu inmueble quedará destacado. Guarda el comprobante por si el administrador lo solicita.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-    );
-  }
-}

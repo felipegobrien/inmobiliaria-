@@ -15,7 +15,7 @@ const STEPS = [
     d: "Con buena luz y de cada espacio: es lo primero que miran.",
   },
   {
-    t: "Elige Gratis y publica",
+    t: "Publica gratis o destácalo",
     d: "Tu inmueble queda visible y los interesados te contactan directo.",
   },
 ];
@@ -45,7 +45,8 @@ export function PublishIntro({
   /** Todavía no se sabe si hay sesión. */
   checking: boolean;
   featured?: Plan;
-  onStart: () => void;
+  /** Recibe el plan si lo eligió desde aquí. */
+  onStart: (plan?: Plan) => void;
 }) {
   const steps = loggedIn ? STEPS.slice(1) : STEPS;
 
@@ -64,7 +65,7 @@ export function PublishIntro({
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
-            onClick={onStart}
+            onClick={() => onStart()}
             disabled={checking}
             className="rounded-xl bg-amber-300 px-6 py-3.5 text-lg font-semibold text-zinc-900 transition hover:bg-amber-200"
           >
@@ -101,12 +102,12 @@ export function PublishIntro({
       <section>
         <h2 className="text-xl font-bold text-zinc-900">Cuánto cuesta</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border-2 border-emerald-700 bg-white p-6 shadow-sm">
+          <div className="flex flex-col rounded-2xl border-2 border-emerald-700 bg-white p-6 shadow-sm">
             <h3 className="font-bold text-zinc-900">Publicación normal</h3>
             <p className="mt-1 text-3xl font-extrabold text-emerald-700">
               Gratis
             </p>
-            <ul className="mt-4 flex flex-col gap-2 text-sm text-zinc-700">
+            <ul className="mt-4 mb-5 flex flex-col gap-2 text-sm text-zinc-700">
               {FREE_ITEMS.map((t) => (
                 <li key={t} className="flex gap-2">
                   <Check className="text-emerald-700" />
@@ -114,13 +115,20 @@ export function PublishIntro({
                 </li>
               ))}
             </ul>
+            <button
+              onClick={() => onStart()}
+              disabled={checking}
+              className="mt-auto rounded-lg bg-emerald-700 py-3 font-semibold text-white hover:bg-emerald-800"
+            >
+              Publicar gratis
+            </button>
           </div>
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="flex flex-col rounded-2xl bg-white p-6 shadow-sm">
             <h3 className="font-bold text-zinc-900">Destacado, si quieres</h3>
             <p className="mt-1 text-3xl font-extrabold text-zinc-900">
               {featured ? formatPrice(featured.price) : "Opcional"}
             </p>
-            <ul className="mt-4 flex flex-col gap-2 text-sm text-zinc-700">
+            <ul className="mt-4 mb-5 flex flex-col gap-2 text-sm text-zinc-700">
               {[
                 "Todo lo de la publicación normal",
                 "Aparece antes que los normales",
@@ -132,6 +140,15 @@ export function PublishIntro({
                 </li>
               ))}
             </ul>
+            {featured && (
+              <button
+                onClick={() => onStart(featured)}
+                disabled={checking}
+                className="mt-auto rounded-lg bg-amber-300 py-3 font-semibold text-zinc-900 hover:bg-amber-200"
+              >
+                Elegir Destacado
+              </button>
+            )}
           </div>
         </div>
       </section>

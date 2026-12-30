@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -22,6 +23,7 @@ import 'package:inmobiliaria/screens/detail_screen.dart';
 import 'package:inmobiliaria/screens/favorites_screen.dart';
 import 'package:inmobiliaria/screens/home_screen.dart';
 import 'package:inmobiliaria/screens/my_listings_screen.dart';
+import 'package:inmobiliaria/screens/payment_screen.dart';
 import 'package:inmobiliaria/screens/plan_selection_screen.dart';
 import 'package:inmobiliaria/screens/publish_screen.dart';
 
@@ -30,6 +32,13 @@ const _uid = '11111111-1111-1111-1111-111111111111';
 // Teléfono de la cuenta simulada y contactos que recibió el servidor.
 String? _phone = '3005550199';
 final _inquiries = <Map<String, dynamic>>[];
+
+// Pagos simulados: lo que pidió la app y el estado que responde Wompi.
+final _payments = <Map<String, dynamic>>[];
+String _payStatus = 'PENDING';
+bool _payReady = true;
+// Wompi entrega el QR como SVG.
+final _svgQr = 'data:image/svg+xml;base64,${base64Encode(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 5h1v2H6z"/></svg>'))}';
 
 Map<String, dynamic> _prop(String id, String title, int price, String place,
         String city, {String op = 'venta', String plan = 'estandar'}) =>
@@ -69,6 +78,26 @@ Future<http.Response> _fakeServer(http.Request r) async {
       'access_token': 'prueba', 'token_type': 'bearer', 'expires_in': 3600,
       'refresh_token': 'prueba', 'user': user,
     };
+  } else if (path.endsWith('/functions/v1/wompi')) {
+    final b = jsonDecode(r.body) as Map<String, dynamic>;
+    if (!_payReady) {
+      return http.Response(
+          jsonEncode({'error': 'Los pagos todavía no están activos.'}), 400,
+          request: r,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }
+    if (b['action'] == 'create') _payments.add(b);
+    body = b['action'] == 'config'
+        ? {
+            'test': true, 'apiUrl': 'http://localhost', 'publicKey': 'x',
+            'price': 20000, 'terms': 'http://t', 'dataTerms': 'http://d',
+            'methods': ['BANCOLOMBIA_QR', 'BANCOLOMBIA_TRANSFER', 'PSE', 'CARD'],
+            'banks': [{'code': '1', 'name': 'Banco de prueba'}],
+          }
+        : {
+            'reference': 'ERC-1', 'status': _payStatus, 'bankUrl': null,
+            'qrImage': b['method'] == 'BANCOLOMBIA_QR' ? _svgQr : null,
+          };
   } else if (path.endsWith('/properties')) {
     body = r.url.queryParameters['id'] != null ? [_props.first] : _props;
   } else if (path.endsWith('/inquiries') && r.method == 'POST') {
@@ -293,6 +322,87 @@ void main() {
   testWidgets('Planes', (t) async {
     await show(t, '07_planes', const PlanSelectionScreen(),
         then: () async => expect(find.text('Destacado'), findsOneWidget));
+  });
+
+  testWidgets('Pago: QR primero, exige aceptar y se confirma solo', (t) async {
+    _payments.clear();
+    await show(t, '16_pago', const PaymentScreen(propertyId: 'a'),
+        then: () async {
+      expect(find.text('Generar QR'), findsNothing);
+      await t.tap(find.byType(Checkbox));
+      await t.pump();
+      expect(find.text('Generar QR'), findsOneWidget);
+    });
+    await show(t, '17_pago_qr', const PaymentScreen(propertyId: 'a'),
+        then: () async {
+      _payStatus = 'PENDING';
+      await t.tap(find.byType(Checkbox));
+      await t.pump();
+      await t.ensureVisible(find.text('Generar QR'));
+      await t.pump();
+      await t.tap(find.text('Generar QR'));
+      for (var i = 0; i < 3; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump();
+      }
+      expect(find.text('Escanea y paga'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsOneWidget);
+      if (t.view.physicalSize.width > 500) return; // la foto queda con el QR
+      _payStatus = 'APPROVED';
+      for (var i = 0;
+          i < 30 && find.text('¡Pago aprobado!').evaluate().isEmpty;
+          i++) {
+        await t.pump(const Duration(seconds: 1));
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump();
+      }
+      expect(find.text('¡Pago aprobado!'), findsOneWidget);
+      _payStatus = 'PENDING';
+    });
+    expect(_payments.first['method'], 'BANCOLOMBIA_QR');
+    expect(_payments.first['accepted'], true);
+    expect(_payments.first.containsKey('amount'), false);
+  });
+
+  testWidgets('Pago: los otros medios piden sus datos', (t) async {
+    for (final (name, title) in [
+      ('18_pago_pse', 'PSE'),
+      ('19_pago_tarjeta', 'Tarjeta')
+    ]) {
+      _payments.clear();
+      await show(t, name, const PaymentScreen(propertyId: 'a'),
+          then: () async {
+        await t.tap(find.byType(Checkbox));
+        await t.pump();
+        await t.scrollUntilVisible(find.text(title), 120,
+            scrollable: find.byType(Scrollable).first);
+        await t.ensureVisible(find.text(title));
+        await t.pump();
+        await t.tap(find.text(title));
+        await t.pump();
+        final button = find.text('Pagar con $title');
+        await t.scrollUntilVisible(button, 120,
+            scrollable: find.byType(Scrollable).first);
+        await t.ensureVisible(button);
+        await t.pump();
+        await t.tap(button);
+        await t.pump();
+        expect(find.text('Revisa este dato'), findsWidgets);
+      });
+      expect(_payments, isEmpty);
+    }
+  });
+
+  testWidgets('Pago: sin Wompi configurado lo explica', (t) async {
+    _payReady = false;
+    await show(t, '20_pago_no_disponible', const PaymentScreen(propertyId: 'a'),
+        then: () async {
+      expect(find.text('No se puede pagar ahora'), findsOneWidget);
+      expect(find.textContaining('todavía no están activos'), findsOneWidget);
+    });
+    _payReady = true;
   });
 
   testWidgets('Publicar', (t) async {

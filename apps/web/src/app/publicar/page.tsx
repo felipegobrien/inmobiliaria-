@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   getPlans,
-  getSetting,
   getProfile,
   isAgencyPromoActive,
   createProperty,
@@ -28,18 +27,18 @@ import { Header } from "@/components/Header";
 import { PublishIntro } from "@/components/PublishIntro";
 import { PropertyForm, type CollectedProperty } from "@/components/PropertyForm";
 
-// Orden: intro → formulario → plan → pago → publicar
-type Step = "intro" | "form" | "plan" | "pago";
+// Orden: intro → formulario → plan → publicar (y pagar, si eligió Destacado)
+type Step = "intro" | "form" | "plan";
 
 export default function PublicarPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
 
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [bancolombia, setBancolombia] = useState("");
   const [step, setStep] = useState<Step>("intro");
-  const [chosen, setChosen] = useState<Plan | null>(null);
   const [collected, setCollected] = useState<CollectedProperty | null>(null);
+  // Destacado, si lo eligió desde la primera pantalla.
+  const [wanted, setWanted] = useState<Plan | null>(null);
   const [agencyPromo, setAgencyPromo] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +49,17 @@ export default function PublicarPage() {
   useEffect(() => {
     // Ocultamos el plan premium por ahora (se puede reactivar luego).
     getPlans(supabase)
-      .then((ps) => setPlans(ps.filter((p) => p.id !== "premium")))
-      .catch(console.error);
-    getSetting(supabase, "bancolombia_info")
-      .then((v) => setBancolombia(v ?? ""))
+      .then((all) => {
+        const ps = all.filter((p) => p.id !== "premium");
+        setPlans(ps);
+        // Vuelve de crear cuenta con el plan ya elegido (?plan=destacado).
+        const id = new URLSearchParams(window.location.search).get("plan");
+        const plan = ps.find((p) => p.id === id && p.price > 0);
+        if (user && plan) {
+          setWanted(plan);
+          setStep((s) => (s === "intro" ? "form" : s));
+        }
+      })
       .catch(console.error);
     // Inmobiliaria con promo activa: publica gratis y destacado (sin elegir plan).
     if (user) {
@@ -72,15 +78,18 @@ export default function PublicarPage() {
 
   // Al pulsar "Publicar" en el instructivo: si no hay sesión, pide crear cuenta
   // (y vuelve aquí); si ya hay sesión, pasa a llenar el formulario.
-  const startPublishing = () => {
+  const startPublishing = (plan?: Plan) => {
     if (!user) {
-      router.push("/registro?redirect=/publicar");
+      const back = plan ? `/publicar?plan=${plan.id}` : "/publicar";
+      router.push(`/registro?redirect=${encodeURIComponent(back)}`);
     } else {
+      setWanted(plan ?? null);
       setStep("form");
     }
   };
 
-  // Publica de verdad: sube fotos, aplica el plan y crea el inmueble.
+  // Publica de verdad: sube fotos y crea el inmueble. Si el plan es de pago,
+  // sale gratis de una vez y se destaca cuando Wompi confirme.
   const finalize = async (plan: Plan, data: CollectedProperty | null = collected) => {
     if (!data || !user) return;
     if (publishingRef.current) return; // ya se está publicando
@@ -94,11 +103,13 @@ export default function PublicarPage() {
         urls.push(await uploadPropertyImage(supabase, user.id, file, ext));
       }
       const now = new Date();
+      const paid = plan.price > 0;
+      const featured = plan.is_featured && !paid;
       const payload = {
         ...data.payload,
-        plan: plan.id,
-        featured: plan.is_featured,
-        featured_at: plan.is_featured ? now.toISOString() : null,
+        plan: paid ? "estandar" : plan.id,
+        featured,
+        featured_at: featured ? now.toISOString() : null,
         expires_at: new Date(
           now.getTime() + plan.duration_days * 86400000,
         ).toISOString(),
@@ -110,7 +121,7 @@ export default function PublicarPage() {
         urls,
         data.amenityIds,
       );
-      router.push(`/inmueble/${id}`);
+      router.push(paid ? `/pagar/${id}` : `/inmueble/${id}`);
     } catch (err: any) {
       setError(err?.message ?? "No se pudo publicar. Intenta de nuevo.");
       setPublishing(false);
@@ -124,16 +135,11 @@ export default function PublicarPage() {
     setCollected(data);
     if (agencyPromo) {
       finalize(AGENCY_PLAN, data);
+    } else if (wanted) {
+      finalize(wanted, data);
     } else {
       setStep("plan");
     }
-  };
-
-  // Al elegir un plan: si es pago, va a la pantalla de pago; si es gratis, publica.
-  const pickPlan = (p: Plan) => {
-    setChosen(p);
-    if (p.price > 0) setStep("pago");
-    else finalize(p);
   };
 
   return (
@@ -155,14 +161,20 @@ export default function PublicarPage() {
               Datos del inmueble
             </h1>
             <p className="mb-6 text-zinc-500">
-              Completa la información y las fotos. Al final eliges cómo publicar.
+              {wanted && !agencyPromo
+                ? "Completa la información y las fotos. Al final pagas para destacarlo."
+                : "Completa la información y las fotos. Al final eliges cómo publicar."}
             </p>
             <PropertyForm
               userId={user.id}
               collectMode
               onCollect={handleCollected}
               submitLabel={
-                agencyPromo ? "Publicar (gratis)" : "Continuar a elegir plan"
+                agencyPromo
+                  ? "Publicar (gratis)"
+                  : wanted
+                    ? `Publicar y pagar ${formatPrice(wanted.price)}`
+                    : "Continuar a elegir plan"
               }
             />
             {publishing && (
@@ -222,7 +234,7 @@ export default function PublicarPage() {
                     <p className="mt-2 text-sm">{p.description}</p>
                   )}
                   <button
-                    onClick={() => pickPlan(p)}
+                    onClick={() => finalize(p)}
                     disabled={publishing}
                     className={`mt-4 w-full rounded-lg py-3 font-semibold disabled:opacity-50 ${
                       p.is_featured
@@ -234,7 +246,7 @@ export default function PublicarPage() {
                       ? "Publicando…"
                       : p.price === 0
                         ? "Publicar gratis"
-                        : `Elegir ${p.name}`}
+                        : `Publicar y pagar ${p.name}`}
                   </button>
                 </div>
               ))}
@@ -250,46 +262,6 @@ export default function PublicarPage() {
           </>
         )}
 
-        {step === "pago" && chosen && (
-          <>
-            <h1 className="mb-4 text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-              Pago del plan {chosen.name}
-            </h1>
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 dark:bg-amber-950/30">
-              <p className="text-sm text-amber-800 dark:text-amber-300">
-                Plan {chosen.name}
-              </p>
-              <p className="text-3xl font-extrabold text-amber-700">
-                {formatPrice(chosen.price)}
-              </p>
-            </div>
-            <h2 className="mt-6 mb-2 font-semibold text-zinc-900 dark:text-zinc-50">
-              Transferencia Bancolombia
-            </h2>
-            <pre className="whitespace-pre-wrap rounded-xl border border-zinc-200 bg-white p-4 font-sans text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              {bancolombia || "Datos de pago no configurados."}
-            </pre>
-            <button
-              onClick={() => finalize(chosen)}
-              disabled={publishing}
-              className="mt-5 w-full rounded-lg bg-emerald-700 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {publishing ? "Publicando…" : "Ya hice la transferencia, publicar"}
-            </button>
-            <button
-              onClick={() => setStep("plan")}
-              className="mt-2 w-full py-2 text-center text-sm text-zinc-500"
-            >
-              ← Volver a planes
-            </button>
-            {error && (
-              <p className="mt-2 text-center text-sm text-red-600">{error}</p>
-            )}
-            <p className="mt-2 text-center text-xs text-zinc-400">
-              Guarda el comprobante por si el administrador lo solicita.
-            </p>
-          </>
-        )}
       </main>
     </div>
   );

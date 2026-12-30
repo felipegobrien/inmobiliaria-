@@ -7,7 +7,6 @@ import {
   getMyPropertiesWithStats,
   getInquiries,
   getPlans,
-  getSetting,
   republishProperty,
   setPropertyStatus,
   formatPrice,
@@ -28,7 +27,6 @@ export default function MisInmueblesPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [bancolombia, setBancolombia] = useState("");
 
   // Leads
   const [leadsFor, setLeadsFor] = useState<string | null>(null);
@@ -37,7 +35,6 @@ export default function MisInmueblesPage() {
 
   // Republicar
   const [repProp, setRepProp] = useState<Item | null>(null);
-  const [repPlan, setRepPlan] = useState<Plan | null>(null);
   const [repBusy, setRepBusy] = useState(false);
 
   const totalViews = items.reduce((s, p) => s + (p.views_count ?? 0), 0);
@@ -61,9 +58,6 @@ export default function MisInmueblesPage() {
       getPlans(supabase)
         .then((ps) => setPlans(ps.filter((p) => p.id !== "premium")))
         .catch(() => {});
-      getSetting(supabase, "bancolombia_info")
-        .then((v) => setBancolombia(v ?? ""))
-        .catch(() => {});
     }
   }, [authLoading, user, router]); // eslint-disable-line
 
@@ -81,12 +75,11 @@ export default function MisInmueblesPage() {
 
   const startRepublish = (p: Item) => {
     setRepProp(p);
-    setRepPlan(null);
   };
 
   const choosePlan = async (plan: Plan) => {
-    if (plan.price > 0) {
-      setRepPlan(plan); // pasa a paso de pago
+    if (plan.price > 0 && repProp) {
+      router.push(`/pagar/${repProp.id}`); // se renueva al confirmarse el pago
       return;
     }
     await confirmRepublish(plan);
@@ -98,7 +91,6 @@ export default function MisInmueblesPage() {
     try {
       await republishProperty(supabase, repProp.id, plan);
       setRepProp(null);
-      setRepPlan(null);
       reload();
     } catch (e: any) {
       alert(e?.message ?? "No se pudo republicar.");
@@ -272,13 +264,9 @@ export default function MisInmueblesPage() {
       {/* Modal de republicar */}
       {repProp && (
         <Modal
-          onClose={() => {
-            setRepProp(null);
-            setRepPlan(null);
-          }}
-          title={repPlan ? `Pago · Plan ${repPlan.name}` : "Republicar inmueble"}
+          onClose={() => setRepProp(null)}
+          title="Republicar inmueble"
         >
-          {!repPlan ? (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-zinc-500">
                 Elige cómo republicar “{repProp.title}”:
@@ -309,37 +297,6 @@ export default function MisInmueblesPage() {
                 </button>
               ))}
             </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30">
-                <p className="text-sm text-amber-800 dark:text-amber-300">
-                  Plan {repPlan.name}
-                </p>
-                <p className="text-2xl font-extrabold text-amber-700">
-                  {formatPrice(repPlan.price)}
-                </p>
-              </div>
-              <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                Transferencia Bancolombia
-              </p>
-              <pre className="whitespace-pre-wrap rounded-xl border border-zinc-200 bg-white p-3 font-sans text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                {bancolombia || "Datos de pago no configurados."}
-              </pre>
-              <button
-                disabled={repBusy}
-                onClick={() => confirmRepublish(repPlan)}
-                className="rounded-lg bg-emerald-700 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-              >
-                {repBusy ? "Republicando…" : "Ya hice la transferencia, republicar"}
-              </button>
-              <button
-                onClick={() => setRepPlan(null)}
-                className="text-center text-sm text-zinc-500"
-              >
-                ← Volver a planes
-              </button>
-            </div>
-          )}
         </Modal>
       )}
     </div>

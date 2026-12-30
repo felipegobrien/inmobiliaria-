@@ -6,7 +6,7 @@ import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../services/app_events.dart';
 import 'detail_screen.dart';
-import 'plan_selection_screen.dart';
+import 'payment_screen.dart';
 import '../widgets/brand.dart';
 import '../widgets/property_card.dart';
 
@@ -40,8 +40,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     super.initState();
     _load();
     PropertyService.plans().then((p) {
-      if (mounted) setState(() => _plans =
-            p.where((pl) => pl.id != 'premium').toList());
+      if (mounted) {
+        setState(
+            () => _plans = p.where((pl) => pl.id != 'premium').toList());
+      }
     }).catchError((_) {});
     // Recargar al iniciar/cerrar sesión (la pestaña vive en segundo plano).
     _authSub = supabase.auth.onAuthStateChange.listen((_) {
@@ -498,13 +500,14 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     );
     if (plan == null || !mounted) return;
 
-    // 2) Si es de pago, ir a la pantalla de pago
+    // 2) Si es de pago, se renueva solo cuando Wompi confirma
     if (plan.price > 0) {
-      final paid = await Navigator.push<bool>(
+      await Navigator.push<bool>(
         context,
-        MaterialPageRoute(builder: (_) => PaymentScreen(plan: plan)),
+        MaterialPageRoute(builder: (_) => PaymentScreen(propertyId: p.id)),
       );
-      if (paid != true) return;
+      if (mounted) _load();
+      return;
     }
 
     // 3) Republicar con el plan elegido
