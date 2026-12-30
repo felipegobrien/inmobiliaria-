@@ -7,14 +7,23 @@ export type Kind =
 
 const TO_USER: Kind[] = ['recibida', 'aprobada', 'rechazada', 'interesado'];
 
+export interface Home {
+  price: number | null;
+  city: string | null;
+  neighborhood: string | null;
+  photo: string | null;
+}
+
 export interface Pending {
   id: string;
   kind: Kind;
   attempts: number;
-  data: Record<string, string | number | null>;
+  data: Record<string, string | number | boolean | null>;
   /** Cuenta relacionada: quien se registró, publicó, pagó o recibe el aviso. */
   email: string | null;
   phone: string | null;
+  /** Inmueble del aviso, si todavía existe. */
+  home?: Home | null;
 }
 
 export interface MailEnv {
@@ -48,151 +57,192 @@ const waLink = (phone: string) => {
   return full.length >= 11 && full.length <= 15 ? `https://wa.me/${full}` : null;
 };
 
-export function buildMail(p: Pending, env: MailEnv, promoDays: number) {
-  const d = p.data;
+export function buildMail(pending: Pending, env: MailEnv, promoDays: number) {
+  const d = pending.data;
+  // De prueba: todos llegan al buzón de Ercada, con una cuenta inventada.
+  const test = d.prueba === true;
+  const p = test ? { ...pending, email: 'cuenta@ejemplo.com', phone: '300 555 0100' } : pending;
   const company = oneLine(d.company);
   const home = noLinks(oneLine(d.title)) || 'Inmueble';
   const place = [home, oneLine(d.city)].filter(Boolean).join(', ');
   const page = `${env.siteUrl}/inmobiliarias`;
   const listing = d.property_id ? `${env.siteUrl}/inmueble/${d.property_id}` : null;
-  let subject: string, title: string, lines: string[] = [];
-  let action: [string, string] | null = listing ? ['Ver el inmueble', listing] : null;
+  // sub va bajo el título; lines, después de los datos.
+  let subject: string, title: string, sub: string, lines: string[] = [];
+  let actions: [string, string][] = listing ? [['Ver el inmueble', listing]] : [];
   let facts: [string, unknown][] = [];
+  let message = '';
+  let price: unknown = p.home?.price;
 
   switch (p.kind) {
     case 'solicitud':
       subject = `Nueva inmobiliaria: ${company}`;
       title = 'Una inmobiliaria quiere entrar a Ercada';
+      sub = 'Revisa que la empresa exista antes de aprobarla.';
       facts = [
         ['Inmobiliaria', company], ['WhatsApp', d.phone], ['Ciudad', d.city],
         ['NIT', d.nit], ['Página web', d.website], ['Correo', p.email],
       ];
-      lines = [
-        'Revisa que la empresa exista. Luego apruébala o recházala en la app: Mi cuenta, Panel de administración.',
-      ];
+      lines = ['Apruébala o recházala en la app: Mi cuenta, Panel de administración.'];
       break;
     case 'registro':
       subject = 'Nueva cuenta en Ercada';
       title = 'Alguien creó una cuenta';
+      sub = 'Estos son los datos que dejó.';
       facts = [['Nombre', d.name], ['Correo', p.email], ['Teléfono', p.phone]];
       break;
     case 'contacto':
       subject = `Nuevo contacto: ${place}`;
       title = 'Alguien pidió el contacto de un inmueble';
-      facts = [['Inmueble', place], ['Código', d.code], ['Interesado', d.name]];
-      lines = ['Quien publicó ya recibió los datos para responderle.'];
+      sub = 'Quien publicó ya recibió los datos para responderle.';
+      facts = [['Interesado', d.name]];
       break;
     case 'publicacion':
       subject = `Nuevo inmueble: ${place}`;
-      title = 'Hay un inmueble nuevo publicado';
-      facts = [
-        ['Inmueble', place], ['Código', d.code],
-        ['Precio', d.price ? pesos(d.price) : null], ['Publicado por', p.email],
-      ];
+      title = 'Hay un inmueble nuevo';
+      sub = 'Ya está publicado en Ercada.';
+      price ??= d.price;
+      facts = [['Publicado por', p.email]];
       break;
     case 'pago':
       subject = `Pago recibido: ${pesos(d.price)}`;
-      title = 'Recibiste un pago';
+      title = `Recibiste un pago de ${pesos(d.price)}`;
+      sub = 'El inmueble ya quedó destacado.';
       facts = [
-        ['Valor', pesos(d.price)], ['Inmueble', home], ['Código', d.code],
-        ['Pagado por', p.email], ['Referencia', d.reference],
+        ['Valor', pesos(d.price)], ['Pagado por', p.email], ['Referencia', d.reference],
       ];
-      lines = ['El inmueble ya quedó destacado.'];
       break;
     case 'denuncia':
       subject = `Reportaron un inmueble: ${home}`;
       title = 'Reportaron un inmueble';
-      facts = [
-        ['Inmueble', home], ['Código', d.code], ['Motivo', d.reason],
-        ['Detalle', noLinks(oneLine(d.message, 500))],
-      ];
-      lines = ['Revísalo en la app: Mi cuenta, Panel de administración.'];
+      sub = 'Revísalo en la app: Mi cuenta, Panel de administración.';
+      facts = [['Motivo', d.reason]];
+      message = noLinks(oneLine(d.message, 500));
       break;
     case 'interesado': {
       subject = `Alguien está interesado en ${home}`;
       title = 'Tienes un interesado';
-      facts = [
-        ['Inmueble', place], ['Nombre', noLinks(oneLine(d.name))], ['Teléfono', d.phone],
-        ['Correo', isEmail(d.email) ? d.email : null],
-        ['Mensaje', noLinks(oneLine(d.message, 500))],
-      ];
-      lines = ['Respóndele pronto: suele escribir a varios a la vez.'];
+      sub = 'Respóndele pronto: suele escribir a varios a la vez.';
+      const mail = isEmail(d.email) ? d.email : null;
+      facts = [['Nombre', noLinks(oneLine(d.name))], ['Teléfono', d.phone], ['Correo', mail]];
+      message = noLinks(oneLine(d.message, 500));
       const wa = waLink(oneLine(d.phone));
-      action = wa ? ['Escribirle por WhatsApp', wa] : ['Ver mis inmuebles', `${env.siteUrl}/mis-inmuebles`];
+      actions = [];
+      if (wa) actions.push(['WhatsApp', wa]);
+      if (mail) actions.push(['Responder correo', `mailto:${mail}`]);
+      if (!actions.length) actions = [['Ver mis inmuebles', `${env.siteUrl}/mis-inmuebles`]];
       break;
     }
     case 'recibida':
       subject = 'Recibimos la solicitud de tu inmobiliaria';
       title = 'Recibimos tu solicitud';
+      sub = `Vamos a revisar los datos de ${company}.`;
       lines = [
-        `Vamos a revisar los datos de ${company}. Te escribiremos cuando la cuenta esté activa.`,
+        'Te escribiremos cuando la cuenta esté activa.',
         'Mientras tanto ya puedes subir tus inmuebles gratis.' +
         (promoDays > 0 ? ' Al activar la cuenta quedarán destacados.' : ''),
       ];
-      action = ['Subir un inmueble', `${env.siteUrl}/publicar`];
+      actions = [['Subir un inmueble', `${env.siteUrl}/publicar`]];
       break;
     case 'aprobada':
       subject = 'Tu inmobiliaria ya está activa en Ercada';
       title = 'Tu inmobiliaria ya está activa';
+      sub = `${company} ya tiene su propia página.`;
       lines = [
-        `${company} ya tiene su página en Ercada. Publica tus inmuebles y compártela con tus clientes.`,
+        'Publica tus inmuebles y comparte la página con tus clientes. El enlace está en tu cuenta.',
         ...(promoDays > 0
           ? [`Durante ${promoDays} días tus inmuebles salen destacados sin costo. Después no hay cobro automático.`]
           : []),
       ];
-      action = ['Ver mi cuenta', page];
+      actions = [['Ver mi cuenta', page]];
       break;
     case 'rechazada':
       subject = 'No pudimos aprobar tu solicitud';
       title = 'No pudimos aprobar tu solicitud';
+      sub = `No logramos confirmar los datos de ${company}.`;
       lines = [
-        `No logramos confirmar los datos de ${company}. Revísalos y envía la solicitud de nuevo.`,
+        'Revísalos y envía la solicitud de nuevo.',
         'Si crees que es un error, responde a este correo y lo miramos.',
       ];
-      action = ['Corregir y enviar de nuevo', page];
+      actions = [['Corregir y enviar de nuevo', page]];
       break;
   }
   const shown = facts
     .map(([k, v]) => [k, oneLine(v, 500)] as const)
     .filter(([, v]) => v);
+  // Ficha del inmueble: sale en todos los avisos que hablan de uno.
+  const card = listing && {
+    title: home,
+    place: noLinks([p.home?.neighborhood, p.home?.city ?? d.city].map((x) => oneLine(x)).filter(Boolean).join(', ')),
+    price: Number(price) > 0 ? pesos(price) : '',
+    code: d.code ? `Código ${oneLine(d.code)}` : '',
+    photo: /^https:\/\//.test(p.home?.photo ?? '') ? p.home!.photo! : null,
+  };
   const toUser = TO_USER.includes(p.kind);
   const why = p.kind === 'interesado'
     ? 'Recibes este correo porque publicaste un inmueble en Ercada.'
     : toUser ? 'Recibes este correo porque registraste una inmobiliaria en Ercada.' : '';
 
   const text = [
-    title, '',
+    title, sub, '',
+    ...(card ? [[card.title, card.place, card.price, card.code].filter(Boolean).join(' · '), ''] : []),
     ...shown.map(([k, v]) => `${k}: ${v}`), ...(shown.length ? [''] : []),
+    ...(message ? [message, ''] : []),
     ...lines.flatMap((l) => [l, '']),
-    ...(action ? [`${action[0]}: ${action[1]}`, ''] : []),
+    ...actions.map(([k, url]) => `${k}: ${url}`), ...(actions.length ? [''] : []),
     'Equipo Ercada', env.siteUrl,
   ].join('\n');
 
-  const p16 = 'margin:0 0 16px;font-size:16px;line-height:1.5;color:#3f4a44';
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head>
-<body style="margin:0;background:#f4f8f5;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f8f5"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#047857;padding:18px 28px"><img src="${esc(env.siteUrl)}/correo-logo.png" width="150" height="42" alt="ercada" style="display:block;border:0;color:#ffffff;font-size:24px;font-weight:bold"></td></tr>
-<tr><td style="padding:28px">
-<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#14201a">${esc(title)}</h1>
-${shown.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:15px;line-height:1.5">${shown.map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;white-space:nowrap;color:#5f6b65;vertical-align:top">${esc(k)}</td><td style="padding:3px 0;word-break:break-word;overflow-wrap:anywhere;color:#14201a"><b>${esc(v)}</b></td></tr>`).join('')}</table>` : ''}
-${lines.map((l) => `<p style="${p16}">${esc(l)}</p>`).join('\n')}
-${action ? `<p style="margin:24px 0 0"><a href="${esc(action[1])}" style="display:inline-block;background:#047857;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 24px;border-radius:10px">${esc(action[0])}</a></p>` : ''}
-</td></tr>
-<tr><td style="padding:0 28px 28px;font-size:13px;line-height:1.5;color:#5f6b65">Equipo Ercada · <a href="${esc(env.siteUrl)}" style="color:#047857">ercada.com</a>${why ? `<br>${why}` : ''}</td></tr>
-</table></td></tr></table></body></html>`;
+  const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0"';
+  const site = esc(env.siteUrl);
+  const cardHtml = card
+    ? `<table ${table} style="margin-top:24px;background:#ffffff;border-radius:12px"><tr>
+${card.photo ? `<td width="112" style="padding:14px 0 14px 14px"><img src="${esc(card.photo)}" width="112" height="88" alt="" style="display:block;width:112px;height:88px;object-fit:cover;border:0;border-radius:8px"></td>` : ''}
+<td style="padding:14px;font-size:14px;line-height:1.6;color:#5f6b65"><b style="font-size:17px;line-height:1.3;color:#14201a">${esc(card.title)}</b>${[
+      card.place && esc(card.place),
+      card.price && `<b style="font-size:16px;color:#047857">${esc(card.price)}</b>`,
+      card.code && esc(card.code),
+    ].filter(Boolean).map((x) => `<br>${x}`).join('')}</td></tr></table>`
+    : '';
+  const line = 'padding:12px 0;border-bottom:1px solid #d9e5de;font-size:15px;line-height:1.4;vertical-align:top';
+  const factsHtml = shown.length
+    ? `<table ${table} style="margin-bottom:20px">${shown.map(([k, v]) =>
+      `<tr><td style="${line};padding-right:16px;white-space:nowrap;color:#5f6b65">${esc(k)}</td><td align="right" style="${line};word-break:break-word;overflow-wrap:anywhere;color:#14201a"><b>${esc(v)}</b></td></tr>`
+    ).join('')}</table>`
+    : '';
+  const messageHtml = message
+    ? `<table ${table} style="margin-bottom:20px"><tr><td style="background:#e5f3ec;border-radius:10px;padding:16px;font-size:16px;line-height:1.55;overflow-wrap:anywhere;color:#14201a">${esc(message)}</td></tr></table>`
+    : '';
+  const linesHtml = lines
+    .map((l) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#3f4a44">${esc(l)}</p>`).join('');
+  const actionsHtml = actions.length
+    ? `<table ${table} style="table-layout:fixed"><tr>${actions.map(([k, url], i) =>
+      `<td width="${100 / actions.length}%" style="padding-left:${i ? 12 : 0}px"><a href="${esc(url)}" style="display:block;border:2px solid #047857;border-radius:10px;padding:13px 4px;text-align:center;text-decoration:none;font-size:15px;font-weight:bold;${i ? 'background:#ffffff;color:#047857' : 'background:#047857;color:#ffffff'}">${esc(k)}</a></td>`
+    ).join('')}</tr></table>`
+    : '';
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+<body style="margin:0;background:#eef4f0;font-family:Arial,Helvetica,sans-serif">
+<table ${table} style="background:#eef4f0"><tr><td align="center" style="padding:24px 12px">
+<table ${table} style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#047857;padding:28px 24px"><img src="${site}/correo-logo.png" width="150" height="42" alt="ercada" style="display:block;border:0;color:#ffffff;font-size:24px;font-weight:bold">
+<h1 style="margin:28px 0 0;font-size:28px;line-height:1.2;color:#ffffff">${esc(title)}</h1>
+<p style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#d5efe3">${esc(sub)}</p>
+${cardHtml}</td></tr>
+<tr><td style="padding:24px">${factsHtml}${messageHtml}${linesHtml}${actionsHtml}</td></tr>
+</table>
+<table ${table} style="max-width:560px"><tr><td style="padding:20px 24px 0;font-size:13px;line-height:1.6;color:#5f6b65">Ercada · <a href="${site}" style="color:#047857">ercada.com</a> · <a href="mailto:${esc(env.inbox)}" style="color:#047857">${esc(env.inbox)}</a>${why ? `<br>${why}` : ''}</td></tr></table>
+</td></tr></table></body></html>`;
 
   return {
     from: env.from,
-    to: [toUser ? p.email ?? '' : env.inbox],
+    to: [toUser && !test ? p.email ?? '' : env.inbox],
     // Al responder, el correo le llega a la otra persona.
     reply_to: p.kind === 'interesado'
       ? (isEmail(d.email) ? d.email : env.inbox)
       : (p.kind === 'solicitud' || p.kind === 'registro') && isEmail(p.email)
       ? p.email
       : env.inbox,
-    subject, html, text,
+    subject: test ? `[Prueba] ${subject}` : subject, html, text,
   };
 }
 

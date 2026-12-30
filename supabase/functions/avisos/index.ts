@@ -1,7 +1,8 @@
 // Envía los avisos en cola. La llaman la base de datos y la tarea de cada 5
 // minutos; no recibe ni devuelve datos, así que no exige sesión.
+// deno-lint-ignore-file no-explicit-any
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { type MailDb, type MailEnv, sendPending } from '../_shared/avisos.ts';
+import { type Home, type MailDb, type MailEnv, sendPending } from '../_shared/avisos.ts';
 
 const get = (k: string) => (Deno.env.get(k) ?? '').trim();
 
@@ -16,10 +17,24 @@ const sb = createClient(get('SUPABASE_URL'), get('SUPABASE_SERVICE_ROLE_KEY'), {
   auth: { persistSession: false },
 });
 
-// deno-lint-ignore no-explicit-any
-function ok<T>(r: { data: T; error: any }): T {
+function ok(r: { data: any; error: any }): any {
   if (r.error) throw new Error(r.error.message);
   return r.data;
+}
+
+/** Datos para la ficha del inmueble. Si fallan, el correo sale sin ellos. */
+async function getHome(id: unknown): Promise<Home | null> {
+  if (!id) return null;
+  const { data, error } = await sb.from('properties')
+    .select('price, city, neighborhood, property_images(url, is_cover, position)')
+    .eq('id', id).maybeSingle();
+  if (error) console.error('ficha', error.message);
+  if (!data) return null;
+  const { property_images: images, ...home } = data;
+  const [cover] = [...(images ?? [])].sort((a, b) =>
+    Number(b.is_cover) - Number(a.is_cover) || a.position - b.position
+  );
+  return { ...home, photo: cover?.url ?? null };
 }
 
 const db: MailDb = {
@@ -30,14 +45,15 @@ const db: MailDb = {
         .gte('created_at', new Date(Date.now() - 86400_000).toISOString())
         .order('created_at').limit(10),
     ) ?? [];
-    return await Promise.all(rows.map(async ({ user_id, ...row }) => {
-      if (!user_id) return { ...row, email: null, phone: null };
+    return await Promise.all(rows.map(async ({ user_id, ...row }: any) => {
+      const home = await getHome(row.data?.property_id);
+      if (!user_id) return { ...row, home, email: null, phone: null };
       const { data, error } = await sb.auth.admin.getUserById(user_id);
       if (error) throw new Error(error.message);
       const profile = ok(
         await sb.from('profiles').select('phone').eq('id', user_id).maybeSingle(),
       );
-      return { ...row, email: data.user?.email ?? null, phone: profile?.phone ?? null };
+      return { ...row, home, email: data.user?.email ?? null, phone: profile?.phone ?? null };
     }));
   },
   promoDays: async () => {
@@ -45,7 +61,7 @@ const db: MailDb = {
       await sb.from('app_settings').select('key, value')
         .in('key', ['agency_promo_enabled', 'agency_promo_days']),
     ) ?? [];
-    const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    const s = Object.fromEntries(rows.map((r: any) => [r.key, r.value]));
     return s.agency_promo_enabled === 'true' ? Number(s.agency_promo_days) || 0 : 0;
   },
   sent: async (id) => {
