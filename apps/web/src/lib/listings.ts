@@ -5,6 +5,7 @@ import {
   type PropertyWithImages,
 } from "@inmo/shared";
 import { slugify } from "./slug";
+import { knownCity } from "./seo-links";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,11 +23,17 @@ export async function getPropertyBySlug(
   return null;
 }
 
+// Patrón que encuentra la ciudad con o sin tildes ("Bogotá" y "Bogota").
+export const cityPattern = (name: string) => name.replace(/[áéíóúüñ]/gi, "_");
+
 // Resuelve el slug de ciudad (p.ej. "medellin") al nombre real ("Medellín").
+// Las ciudades conocidas tienen página aunque todavía no haya inmuebles.
 export async function resolveCity(
   supabase: SupabaseClient,
   citySlug: string,
 ): Promise<string | null> {
+  const known = knownCity(citySlug);
+  if (known) return known;
   const { data } = await supabase
     .from("properties")
     .select("city")
@@ -46,7 +53,7 @@ export async function neighborhoodsInCity(
     .from("properties")
     .select("neighborhood")
     .eq("status", "activo")
-    .ilike("city", cityName)
+    .ilike("city", cityPattern(cityName))
     .not("neighborhood", "is", null);
   const set = new Set(
     ((data ?? []) as { neighborhood: string | null }[])

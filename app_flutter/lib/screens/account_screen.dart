@@ -191,7 +191,7 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       await supabase.auth.resetPasswordForEmail(
         email,
-        redirectTo: '${Config.siteUrl}/restablecer',
+        redirectTo: Config.resetUrl,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(

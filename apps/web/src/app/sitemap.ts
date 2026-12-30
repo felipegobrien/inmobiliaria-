@@ -10,7 +10,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data } = await supabase
     .from("properties")
     .select("id, ref, city, neighborhood, type, operation, updated_at")
-    .eq("status", "activo");
+    .eq("status", "activo")
+    // Los vencidos ya no salen en las búsquedas: tampoco se le ofrecen a Google.
+    .or(`expires_at.is.null,expires_at.gte.${new Date().toISOString()}`);
 
   const props =
     (data ?? []) as {

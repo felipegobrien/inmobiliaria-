@@ -8,9 +8,10 @@ import {
   type PropertyType,
 } from "@inmo/shared";
 import { getServerSupabase, SITE_URL } from "@/lib/supabase-server";
-import { resolveCity } from "@/lib/listings";
+import { cityPattern, resolveCity } from "@/lib/listings";
 import { Header } from "@/components/Header";
 import { PropertyCard } from "@/components/PropertyCard";
+import { EmptyListing } from "@/components/EmptyListing";
 import { Breadcrumbs, JsonLd } from "@/components/Seo";
 
 export const revalidate = 60;
@@ -33,6 +34,12 @@ export async function generateMetadata({
   const supabase = getServerSupabase();
   const cityName = await resolveCity(supabase, city);
   if (!cityName) return {};
+  const { count } = await searchProperties(supabase, {
+    operation: operation as OperationType,
+    city: cityPattern(cityName),
+    type: type as PropertyType,
+    pageSize: 1,
+  }).catch(() => ({ count: 1 }));
   const plural = TYPE_LABELS[type as PropertyType];
   const title = `${plural} ${opWord(operation)} en ${cityName}`;
   const description = `${plural} ${opWord(operation)} en ${cityName}. Mira fotos, precios y contacta directamente al anunciante.`;
@@ -40,6 +47,8 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/${operation}/${city}/${type}` },
+    // Sin inmuebles la página funciona, pero no se ofrece a Google.
+    ...(count === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
@@ -66,7 +75,7 @@ export default async function TypeListingPage({
 
   const { data: results } = await searchProperties(supabase, {
     operation: operation as OperationType,
-    city: cityName,
+    city: cityPattern(cityName),
     type: type as PropertyType,
     pageSize: 50,
   });
@@ -102,16 +111,23 @@ export default async function TypeListingPage({
           {plural} {opWord(operation)} en {cityName}
         </h1>
         <p className="mt-2 max-w-3xl text-zinc-500">
-          {results.length} {plural.toLowerCase()} {opWord(operation)} en{" "}
-          {cityName}. Compara precios, revisa fotos y características, y contacta
+          {results.length > 0
+            ? `${results.length} ${plural.toLowerCase()}`
+            : plural}{" "}
+          {opWord(operation)} en {cityName}. Compara precios, revisa fotos y características, y contacta
           directamente al anunciante. Encuentra {plural.toLowerCase()}{" "}
           {opWord(operation)} en {cityName} al mejor precio.
         </p>
 
         {results.length === 0 ? (
-          <p className="mt-10 text-center text-zinc-500">
-            Aún no hay {plural.toLowerCase()} {opWord(operation)} en {cityName}.
-          </p>
+          <EmptyListing
+            what={`${plural.toLowerCase()} ${opWord(operation)}`}
+            place={cityName}
+            other={{
+              href: `/${operation === "venta" ? "arriendo" : "venta"}/${city}`,
+              label: `Ver ${operation === "venta" ? "arriendos" : "ventas"} en ${cityName}`,
+            }}
+          />
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((p) => (

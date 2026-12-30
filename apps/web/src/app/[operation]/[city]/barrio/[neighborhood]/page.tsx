@@ -9,7 +9,7 @@ import {
   type PropertyType,
 } from "@inmo/shared";
 import { getServerSupabase, SITE_URL } from "@/lib/supabase-server";
-import { resolveCity, resolveNeighborhood } from "@/lib/listings";
+import { cityPattern, resolveCity, resolveNeighborhood } from "@/lib/listings";
 import { slugify } from "@/lib/slug";
 import { Header } from "@/components/Header";
 import { PropertyCard } from "@/components/PropertyCard";
@@ -60,7 +60,7 @@ export default async function NeighborhoodListingPage({
 
   const { data: results } = await searchProperties(supabase, {
     operation: operation as OperationType,
-    city: cityName,
+    city: cityPattern(cityName),
     neighborhood: barrio,
     pageSize: 50,
   });

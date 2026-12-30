@@ -19,7 +19,9 @@ import 'package:inmobiliaria/models/property.dart';
 import 'package:inmobiliaria/services/favorites_manager.dart';
 import 'package:inmobiliaria/theme.dart';
 import 'package:inmobiliaria/screens/account_screen.dart';
+import 'package:inmobiliaria/screens/agency_panel_screen.dart';
 import 'package:inmobiliaria/screens/agency_register_screen.dart';
+import 'package:inmobiliaria/screens/agency_screen.dart';
 import 'package:inmobiliaria/screens/detail_screen.dart';
 import 'package:inmobiliaria/screens/favorites_screen.dart';
 import 'package:inmobiliaria/screens/home_screen.dart';
@@ -33,6 +35,7 @@ const _uid = '11111111-1111-1111-1111-111111111111';
 // Teléfono de la cuenta simulada y contactos que recibió el servidor.
 String? _phone = '3005550199';
 final _inquiries = <Map<String, dynamic>>[];
+Map<String, dynamic> _agency = {}; // datos extra si la cuenta es inmobiliaria
 
 // Pagos simulados: lo que pidió la app y el estado que responde Wompi.
 final _payments = <Map<String, dynamic>>[];
@@ -128,7 +131,7 @@ Future<http.Response> _fakeServer(http.Request r) async {
   } else if (path.endsWith('/profiles')) {
     body = [
       {'id': _uid, 'role': 'cliente', 'full_name': 'Persona Ejemplo',
-        'phone': _phone}
+        'phone': _phone, ..._agency}
     ];
   }
   final one = (r.headers['Accept'] ?? r.headers['accept'] ?? '')
@@ -476,5 +479,29 @@ void main() {
 
   testWidgets('Mi cuenta', (t) async {
     await show(t, '11_mi_cuenta', const AccountScreen());
+  });
+
+  testWidgets('Inmobiliaria activa: cuenta, panel y página pública', (t) async {
+    _agency = {
+      'role': 'inmobiliaria', 'company': 'Inmobiliaria Ejemplo',
+      'agency_slug': 'inmobiliaria-ejemplo', 'verified': true,
+      'agency_promo_until':
+          DateTime.now().add(const Duration(days: 80)).toIso8601String(),
+    };
+    addTearDown(() => _agency = {});
+    await show(t, '23_inmo_cuenta', const AccountScreen(),
+        then: () async =>
+            expect(find.text('Panel de mi inmobiliaria'), findsOneWidget));
+    await show(t, '24_inmo_panel', const AgencyPanelScreen(),
+        then: () async => expect(find.text('Mi sitio web'), findsOneWidget));
+    await show(t, '25_inmo_panel_abajo', const AgencyPanelScreen(),
+        then: () async {
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump(const Duration(milliseconds: 600));
+    });
+    await show(t, '26_inmo_publica',
+        const AgencyScreen(ownerId: _uid, name: 'Inmobiliaria Ejemplo'),
+        then: () async =>
+            expect(find.text('3 inmuebles publicados'), findsOneWidget));
   });
 }

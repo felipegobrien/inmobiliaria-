@@ -9,10 +9,11 @@ import {
   type PropertyType,
 } from "@inmo/shared";
 import { getServerSupabase, SITE_URL } from "@/lib/supabase-server";
-import { resolveCity, neighborhoodsInCity } from "@/lib/listings";
+import { cityPattern, resolveCity, neighborhoodsInCity } from "@/lib/listings";
 import { slugify } from "@/lib/slug";
 import { Header } from "@/components/Header";
 import { PropertyCard } from "@/components/PropertyCard";
+import { EmptyListing } from "@/components/EmptyListing";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Breadcrumbs, JsonLd } from "@/components/Seo";
 
@@ -56,7 +57,7 @@ export default async function CityListingPage({
 
   const { data: results } = await searchProperties(supabase, {
     operation: operation as OperationType,
-    city: cityName,
+    city: cityPattern(cityName),
     pageSize: 50,
   });
 
@@ -90,10 +91,10 @@ export default async function CityListingPage({
           Inmuebles {opWord(operation)} en {cityName}
         </h1>
         <p className="mt-2 max-w-3xl text-zinc-500">
-          Encuentra {results.length} inmuebles {opWord(operation)} en {cityName}:
-          apartamentos, casas, apartaestudios y locales. Filtra por precio,
-          estrato, habitaciones y baños, compara opciones y contacta directo al
-          anunciante. Publicamos avisos nuevos a diario en {cityName}.
+          {results.length > 0 ? `${results.length} inmuebles` : "Inmuebles"}{" "}
+          {opWord(operation)} en {cityName}: apartamentos, casas, apartaestudios
+          y locales. Compara precios, estrato, habitaciones y baños, y contacta
+          directo a quien publica.
         </p>
 
         {/* Enlaces internos por tipo (SEO) */}
@@ -130,9 +131,14 @@ export default async function CityListingPage({
         )}
 
         {results.length === 0 ? (
-          <p className="mt-10 text-center text-zinc-500">
-            Aún no hay inmuebles {opWord(operation)} en {cityName}.
-          </p>
+          <EmptyListing
+            what={`inmuebles ${opWord(operation)}`}
+            place={cityName}
+            other={{
+              href: `/${operation === "venta" ? "arriendo" : "venta"}/${city}`,
+              label: `Ver ${operation === "venta" ? "arriendos" : "ventas"} en ${cityName}`,
+            }}
+          />
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((p) => (

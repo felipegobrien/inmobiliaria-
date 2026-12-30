@@ -7,5 +7,9 @@ class Config {
   static const propertyImagesBucket = 'property-images';
 
   // URL pública de la web (para compartir inmuebles).
-  static const siteUrl = 'https://inmobiliaria-web-blush.vercel.app';
+  static const siteUrl = 'https://ercada.com';
+
+  /// Dirección autorizada en Supabase para cambiar la contraseña.
+  static const resetUrl =
+      'https://inmobiliaria-web-blush.vercel.app/restablecer';
 }
