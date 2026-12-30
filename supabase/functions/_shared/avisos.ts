@@ -3,22 +3,32 @@ export type Kind =
   // Para Ercada
   | 'solicitud' | 'registro' | 'contacto' | 'publicacion' | 'pago' | 'denuncia'
   // Para la persona
-  | 'recibida' | 'aprobada' | 'rechazada' | 'interesado';
+  | 'recibida' | 'aprobada' | 'rechazada' | 'interesado'
+  | 'bienvenida' | 'publicado' | 'porvencer' | 'recibo';
 
-const TO_USER: Kind[] = ['recibida', 'aprobada', 'rechazada', 'interesado'];
+// Avisos para la persona, con el motivo que va al pie.
+const AGENCY = 'registraste una inmobiliaria en Ercada';
+const LISTING = 'publicaste un inmueble en Ercada';
+const TO_USER: Partial<Record<Kind, string>> = {
+  recibida: AGENCY, aprobada: AGENCY, rechazada: AGENCY,
+  interesado: LISTING, publicado: LISTING, porvencer: LISTING,
+  bienvenida: 'creaste una cuenta en Ercada',
+  recibo: 'hiciste un pago en Ercada',
+};
 
 export interface Home {
   price: number | null;
   city: string | null;
   neighborhood: string | null;
   photo: string | null;
+  expires_at?: string | null;
 }
 
 export interface Pending {
   id: string;
   kind: Kind;
   attempts: number;
-  data: Record<string, string | number | boolean | null>;
+  data: Record<string, string | number | boolean | string[] | null>;
   /** Cuenta relacionada: quien se registró, publicó, pagó o recibe el aviso. */
   email: string | null;
   phone: string | null;
@@ -51,6 +61,12 @@ const noLinks = (s: string) =>
 const isEmail = (s: unknown): s is string =>
   typeof s === 'string' && /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(s);
 const pesos = (n: unknown) => '$' + Number(n).toLocaleString('es-CO');
+const fecha = (s: unknown) => {
+  const d = new Date(/^\d{4}-\d\d-\d\d$/.test(String(s)) ? `${s}T12:00:00-05:00` : String(s ?? ''));
+  return isNaN(+d) ? '' : d.toLocaleDateString('es-CO', {
+    timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric',
+  });
+};
 const waLink = (phone: string) => {
   const d = phone.replace(/\D/g, '');
   const full = d.length === 10 ? '57' + d : d;
@@ -133,6 +149,54 @@ export function buildMail(pending: Pending, env: MailEnv, promoDays: number) {
       if (!actions.length) actions = [['Ver mis inmuebles', `${env.siteUrl}/mis-inmuebles`]];
       break;
     }
+    case 'bienvenida':
+      subject = 'Tu cuenta en Ercada ya está lista';
+      title = 'Te damos la bienvenida a Ercada';
+      sub = 'Tu cuenta ya está lista.';
+      lines = [
+        'Publicar un inmueble es gratis, y los interesados te contactan directamente.',
+        '¿Tienes una inmobiliaria? Regístrala y tendrás tu propia página con todos tus inmuebles.',
+      ];
+      actions = [
+        ['Publicar un inmueble', `${env.siteUrl}/publicar`],
+        ['Registrar inmobiliaria', page],
+      ];
+      break;
+    case 'publicado': {
+      const until = fecha(p.home?.expires_at);
+      subject = `Tu inmueble ya está publicado: ${home}`;
+      title = 'Tu inmueble ya está publicado';
+      sub = until ? `Estará visible hasta el ${until}.` : 'Ya lo pueden ver en Ercada.';
+      price ??= d.price;
+      lines = ['Compártelo por WhatsApp y en tus redes para que lo vean más personas. Te escribiremos cuando alguien pida el contacto.'];
+      actions.push(['Mis inmuebles', `${env.siteUrl}/mis-inmuebles`]);
+      break;
+    }
+    case 'porvencer': {
+      const n = Number(d.count) || 1;
+      const titles = Array.isArray(d.titles) ? d.titles : [];
+      subject = n > 1 ? `${n} inmuebles tuyos están por vencer` : `Tu inmueble está por vencer: ${home}`;
+      title = n > 1 ? `${n} inmuebles tuyos están por vencer` : 'Tu inmueble está por vencer';
+      sub = `El ${fecha(d.due)} ${n > 1 ? 'dejan' : 'deja'} de salir en Ercada.`;
+      facts = titles.map((t, i) => [`${i + 1}`, noLinks(oneLine(t))]);
+      if (n > titles.length && titles.length) facts.push(['Y', `${n - titles.length} más`]);
+      lines = [
+        'Renovarlo es gratis: entra a Mis inmuebles y toca Republicar.',
+        'Si ya lo vendiste o lo arrendaste, márcalo ahí mismo.',
+      ];
+      actions = [['Renovar en Mis inmuebles', `${env.siteUrl}/mis-inmuebles`]];
+      break;
+    }
+    case 'recibo':
+      subject = `Recibimos tu pago de ${pesos(d.price)}`;
+      title = 'Recibimos tu pago';
+      sub = 'Tu inmueble ya está destacado.';
+      facts = [
+        ['Valor', pesos(d.price)], ['Fecha', fecha(d.date)],
+        ['Destacado hasta', fecha(p.home?.expires_at)], ['Referencia', d.reference],
+      ];
+      lines = ['Guarda este correo como comprobante. Si tienes alguna duda, respóndelo.'];
+      break;
     case 'recibida':
       subject = 'Recibimos la solicitud de tu inmobiliaria';
       title = 'Recibimos tu solicitud';
@@ -178,10 +242,9 @@ export function buildMail(pending: Pending, env: MailEnv, promoDays: number) {
     code: d.code ? `Código ${oneLine(d.code)}` : '',
     photo: /^https:\/\//.test(p.home?.photo ?? '') ? p.home!.photo! : null,
   };
-  const toUser = TO_USER.includes(p.kind);
-  const why = p.kind === 'interesado'
-    ? 'Recibes este correo porque publicaste un inmueble en Ercada.'
-    : toUser ? 'Recibes este correo porque registraste una inmobiliaria en Ercada.' : '';
+  const reason = TO_USER[p.kind];
+  const toUser = !!reason;
+  const why = reason ? `Recibes este correo porque ${reason}.` : '';
 
   const text = [
     title, sub, '',

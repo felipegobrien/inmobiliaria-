@@ -26,7 +26,7 @@ function ok(r: { data: any; error: any }): any {
 async function getHome(id: unknown): Promise<Home | null> {
   if (!id) return null;
   const { data, error } = await sb.from('properties')
-    .select('price, city, neighborhood, property_images(url, is_cover, position)')
+    .select('price, city, neighborhood, expires_at, property_images(url, is_cover, position)')
     .eq('id', id).maybeSingle();
   if (error) console.error('ficha', error.message);
   if (!data) return null;
