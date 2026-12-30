@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { agencyHost, slugFromHost } from "@/lib/agency-host";
 
 // Dominios propios de inmobiliarias (marca blanca):
 // si la petición llega por un dominio que no es el principal, se busca a qué
@@ -49,11 +50,21 @@ export default async function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
     return NextResponse.redirect(`https://ercada.com${pathname}${search}`, 308);
   }
-  if (mainHosts().has(host) || host.endsWith(".vercel.app")) {
+  // Enlaces anteriores (ercada.com/sitio/<slug>) → su subdominio, si está activo.
+  const old = request.nextUrl.pathname.match(/^\/sitio\/([^/]+)(\/.*)?$/);
+  const target = hostHeader === "ercada.com" && old ? agencyHost(old[1]) : null;
+  if (old && target) {
+    return NextResponse.redirect(
+      `https://${target}${old[2] ?? "/"}${request.nextUrl.search}`,
+      307,
+    );
+  }
+  const subdomain = hostHeader ? slugFromHost(hostHeader) : null;
+  if (!subdomain && (mainHosts().has(host) || host.endsWith(".vercel.app"))) {
     return NextResponse.next();
   }
 
-  const slug = await agencySlugForDomain(host);
+  const slug = subdomain ?? (await agencySlugForDomain(host));
   if (!slug) return NextResponse.next();
 
   const { pathname } = request.nextUrl;

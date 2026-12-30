@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { agencyHost, slugFromHost } from "./agency-host";
 
 /** Perfil público de una inmobiliaria para su sitio de marca blanca. */
 export type AgencySite = {
@@ -55,19 +56,19 @@ export function agencyContactNumber(a: AgencySite): string | null {
 /**
  * Base de los enlaces internos del sitio de la inmobiliaria.
  * - En el dominio principal:  /sitio/<slug>/inmueble/...
- * - En su dominio propio:     /inmueble/...   (el proxy reescribe)
+ * - En su subdominio o dominio propio: /inmueble/...   (el proxy reescribe)
  */
 export function agencyBasePath(agency: AgencySite, host: string | null): string {
   const h = (host ?? "").split(":")[0].toLowerCase();
   if (agency.agency_domain && h === agency.agency_domain.toLowerCase()) {
     return "";
   }
+  if (slugFromHost(h) === agency.slug) return "";
   return `/sitio/${agency.slug}`;
 }
 
 /** URL pública canónica del sitio de la inmobiliaria. */
 export function agencySiteUrl(agency: AgencySite, mainSiteUrl: string): string {
-  return agency.agency_domain
-    ? `https://${agency.agency_domain}`
-    : `${mainSiteUrl}/sitio/${agency.slug}`;
+  const host = agency.agency_domain || agencyHost(agency.slug);
+  return host ? `https://${host}` : `${mainSiteUrl}/sitio/${agency.slug}`;
 }
