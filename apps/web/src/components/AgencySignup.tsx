@@ -468,6 +468,9 @@ function Active({
           </div>
         </div>
       )}
+      <Link href="/inmobiliarias/pagina" className={`${linkButton} mt-4 block font-semibold`}>
+        Personalizar mi página
+      </Link>
       <Link href="/publicar" className={primary}>
         Publicar inmueble
       </Link>

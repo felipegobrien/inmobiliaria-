@@ -11,10 +11,12 @@ export type AgencySite = {
   avatar_url: string | null;
   verified: boolean;
   agency_domain: string | null;
+  city: string | null;
+  bio: string | null;
 };
 
 const SELECT =
-  "id, full_name, company, phone, whatsapp, avatar_url, verified, agency_slug, agency_domain";
+  "id, full_name, company, phone, whatsapp, avatar_url, verified, agency_slug, agency_domain, city, bio";
 
 function toAgencySite(data: Record<string, unknown> | null): AgencySite | null {
   if (!data || !data.agency_slug) return null;
@@ -30,6 +32,8 @@ function toAgencySite(data: Record<string, unknown> | null): AgencySite | null {
     avatar_url: (data.avatar_url as string | null) ?? null,
     verified: !!data.verified,
     agency_domain: (data.agency_domain as string | null) ?? null,
+    city: (data.city as string | null) || null,
+    bio: (data.bio as string | null)?.trim() || null,
   };
 }
 
@@ -41,6 +45,21 @@ export async function getAgencySiteBySlug(
     .from("profiles")
     .select(SELECT)
     .eq("agency_slug", slug)
+    .eq("role", "inmobiliaria")
+    .maybeSingle();
+  if (error) throw error;
+  return toAgencySite(data);
+}
+
+/** La inmobiliaria de una cuenta, para su pantalla de personalizar. */
+export async function getAgencySiteById(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<AgencySite | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(SELECT)
+    .eq("id", id)
     .eq("role", "inmobiliaria")
     .maybeSingle();
   if (error) throw error;
