@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../config.dart';
 import '../models/property.dart';
 import '../theme.dart';
 import '../services/supabase_service.dart';
 import '../services/app_events.dart';
+import 'agency_site_screen.dart';
 import 'crop_screen.dart';
 import '../widgets/brand.dart';
 
@@ -76,15 +76,13 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
     }
   }
 
-  String get _slug => (_profile?['agency_slug'] as String?) ?? '';
   String? get _domain {
     final d = (_profile?['agency_domain'] as String?) ?? '';
     return d.isEmpty ? null : d;
   }
 
-  /// URL pública del sitio de la inmobiliaria (dominio propio o /sitio/slug).
-  String get _siteUrl =>
-      _domain != null ? 'https://$_domain' : '${Config.siteUrl}/sitio/$_slug';
+  /// Página pública de la inmobiliaria.
+  String get _siteUrl => PropertyService.agencySiteUrl(_profile ?? const {});
 
   void _msg(String m) {
     if (mounted) {
@@ -140,7 +138,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
       await PropertyService.updateMyAgencyProfile(
           {'agency_domain': domain.isEmpty ? null : domain});
       _msg(domain.isEmpty
-          ? 'Dominio quitado. Tu sitio queda en /sitio/$_slug'
+          ? 'Dominio quitado. Tu página vuelve a su enlace de Ercada.'
           : 'Dominio guardado. Falta activarlo: avísanos para conectarlo.');
       _load();
     } catch (e) {
@@ -305,7 +303,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
             _card(Icons.public, 'Mi sitio web', [
               const Text(
                 'Tu página con solo tus inmuebles, tu logo y tu contacto. '
-                'Los clientes no ven nada del portal general.',
+                'Compártela con tus clientes.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted),
               ),
               const SizedBox(height: 10),
@@ -320,7 +318,7 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(_siteUrl,
+                      child: Text(_siteUrl.replaceFirst('https://', ''),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -339,15 +337,28 @@ class _AgencyPanelScreenState extends State<AgencyPanelScreen> {
                 ),
               ),
               const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => AgencySiteScreen(profile: p)),
+                  ),
+                  icon: const Icon(Icons.palette_outlined, size: 18),
+                  label: const Text('Personalizar mi página'),
+                ),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: OutlinedButton.icon(
                       onPressed: () => launchUrl(Uri.parse(_siteUrl),
                           mode: LaunchMode.externalApplication),
                       icon: const Icon(Icons.open_in_new, size: 18),
                       label: const Text('Abrir'),
-                      style: ElevatedButton.styleFrom(
+                      style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12)),
                     ),
                   ),

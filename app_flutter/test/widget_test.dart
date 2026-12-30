@@ -17,11 +17,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:inmobiliaria/main.dart';
 import 'package:inmobiliaria/models/property.dart';
 import 'package:inmobiliaria/services/favorites_manager.dart';
+import 'package:inmobiliaria/services/supabase_service.dart';
 import 'package:inmobiliaria/theme.dart';
 import 'package:inmobiliaria/screens/account_screen.dart';
 import 'package:inmobiliaria/screens/agency_panel_screen.dart';
 import 'package:inmobiliaria/screens/agency_register_screen.dart';
 import 'package:inmobiliaria/screens/agency_screen.dart';
+import 'package:inmobiliaria/screens/agency_site_screen.dart';
 import 'package:inmobiliaria/screens/detail_screen.dart';
 import 'package:inmobiliaria/screens/favorites_screen.dart';
 import 'package:inmobiliaria/screens/home_screen.dart';
@@ -44,6 +46,9 @@ bool _payReady = true;
 
 // Solicitudes de inmobiliaria que recibió el servidor simulado.
 final _agencyRequests = <Map<String, dynamic>>[];
+// Personalizaciones guardadas, y si el servidor debe fallar.
+final _sites = <Map<String, dynamic>>[];
+bool _siteFails = false;
 // Wompi entrega el QR como SVG.
 final _svgQr = 'data:image/svg+xml;base64,${base64Encode(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 5h1v2H6z"/></svg>'))}';
 
@@ -116,6 +121,12 @@ Future<http.Response> _fakeServer(http.Request r) async {
       });
     }
     body = _agencyRequests.reversed.toList();
+  } else if (path.endsWith('/agency_sites')) {
+    if (_siteFails) return http.Response('{}', 500, request: r);
+    if (r.method == 'POST') {
+      _sites.add(jsonDecode(r.body) as Map<String, dynamic>);
+    }
+    body = _sites.reversed.take(1).toList();
   } else if (path.endsWith('/favorites')) {
     body = [
       for (final p in _props) {'property_id': p['id'], 'property': p}
@@ -493,7 +504,10 @@ void main() {
         then: () async =>
             expect(find.text('Panel de mi inmobiliaria'), findsOneWidget));
     await show(t, '24_inmo_panel', const AgencyPanelScreen(),
-        then: () async => expect(find.text('Mi sitio web'), findsOneWidget));
+        then: () async {
+      expect(find.text('inmobiliaria-ejemplo.ercada.com'), findsOneWidget);
+      expect(find.text('Personalizar mi página'), findsOneWidget);
+    });
     await show(t, '25_inmo_panel_abajo', const AgencyPanelScreen(),
         then: () async {
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
@@ -503,5 +517,98 @@ void main() {
         const AgencyScreen(ownerId: _uid, name: 'Inmobiliaria Ejemplo'),
         then: () async =>
             expect(find.text('3 inmuebles publicados'), findsOneWidget));
+  });
+
+  testWidgets('Inmobiliaria: personalizar su página', (t) async {
+    _agency = {
+      'role': 'inmobiliaria', 'company': 'Inmobiliaria Ejemplo',
+      'agency_slug': 'inmobiliaria-ejemplo', 'city': 'Medellín',
+      'bio': 'Somos un equipo de Medellín.',
+    };
+    addTearDown(() {
+      _agency = {};
+      _siteFails = false;
+    });
+    final screen = AgencySiteScreen(profile: {'id': _uid, ..._agency});
+    Future<void> settle() async {
+      for (var i = 0; i < 3; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pump();
+      await t.tap(f);
+      await t.pump();
+    }
+
+    ElevatedButton save() =>
+        t.widget<ElevatedButton>(find.byType(ElevatedButton));
+
+    await t.runAsync(() async {
+      final c = GlobalKey();
+      await t.pumpWidget(SizedBox(key: c));
+      for (final x in [
+        'clasico', 'portada', 'elegante', 'nocturno', 'vibrante', 'catalogo'
+      ]) {
+        await precacheImage(
+            AssetImage('assets/temas/$x.webp'), c.currentContext!);
+      }
+    });
+    await show(t, '27_inmo_pagina', screen, then: () async {
+      expect(save().onPressed, isNull); // nada que guardar todavía
+      expect(find.text('Somos un equipo de Medellín.'), findsOneWidget);
+    });
+    await show(t, '28_inmo_pagina_editada', screen, then: () async {
+      _sites.clear();
+      // El aviso de la medida anterior taparía los botones.
+      ScaffoldMessenger.of(t.element(find.text('Tema'))).clearSnackBars();
+      await t.pump(const Duration(seconds: 1));
+      await tap(find.text('Nocturno'));
+      expect(find.text('Foto de portada'), findsNothing);
+      await tap(find.byKey(const ValueKey('Azul')));
+      await t.ensureVisible(find.text('Título'));
+      await t.enterText(find.byType(TextField).first, ' Vive cerca de todo ');
+      await t.pump(const Duration(seconds: 1)); // termina de desplazarse
+      await tap(find.text('Botón de WhatsApp'));
+      _siteFails = true;
+      await tap(find.text('Guardar'));
+      await settle();
+      expect(find.textContaining('No pudimos guardar'), findsOneWidget);
+      expect(save().onPressed, isNotNull); // no se pierde lo editado
+      _siteFails = false;
+      await tap(find.text('Guardar'));
+      await settle();
+      expect(save().onPressed, isNull);
+      final s = _sites.single;
+      expect(s['theme'], 'nocturno');
+      expect(s['color'], '#1d4b8f');
+      expect(s['title'], 'Vive cerca de todo');
+      expect(s['intro'], isNull);
+      expect(s['show_whatsapp'], false);
+      expect(s['owner_id'], _uid);
+      _sites.clear();
+    });
+    await show(t, '29_inmo_pagina_salir', screen, then: () async {
+      await tap(find.text('Vibrante'));
+      await t.binding.handlePopRoute();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('¿Salir sin guardar?'), findsOneWidget);
+    });
+    _siteFails = true;
+    await show(t, '30_inmo_pagina_error', screen,
+        then: () async => expect(find.text('Reintentar'), findsOneWidget));
+  });
+
+  test('Enlace de la página de cada inmobiliaria', () {
+    String url(String? slug, [String? domain]) => PropertyService.agencySiteUrl(
+        {'agency_slug': slug, 'agency_domain': domain});
+    expect(url('propierty'), 'https://propierty.ercada.com');
+    expect(url('propierty', 'casas.example'), 'https://casas.example');
+    expect(url('correo'), 'https://ercada.com/sitio/correo');
+    expect(url('-mal-'), 'https://ercada.com/sitio/-mal-');
   });
 }

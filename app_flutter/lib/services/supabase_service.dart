@@ -633,10 +633,50 @@ class PropertyService {
     final data = await supabase
         .from('profiles')
         .select(
-            'id, company, agency_slug, agency_domain, phone, whatsapp, avatar_url, verified, agency_promo_until, role')
+            'id, company, agency_slug, agency_domain, phone, whatsapp, avatar_url, verified, agency_promo_until, role, city, bio')
         .eq('id', user.id)
         .maybeSingle();
     return data;
+  }
+
+  // Nombres que son del portal, no de una inmobiliaria (igual que en la web:
+  // apps/web/src/lib/agency-host.ts).
+  static const _reservedHosts = {
+    'www', 'correo', 'mail', 'email', 'webmail', 'smtp', 'imap', 'pop', 'ftp',
+    'autoconfig', 'autodiscover', 'api', 'app', 'admin', 'blog', 'ayuda',
+    'soporte', 'pagos', 'send', 'dev', 'staging', 'test',
+  };
+
+  /// Página pública de una inmobiliaria: su dominio, o nombre.ercada.com.
+  static String agencySiteUrl(Map<String, dynamic> agency) {
+    final domain = (agency['agency_domain'] as String?) ?? '';
+    if (domain.isNotEmpty) return 'https://$domain';
+    final slug = (agency['agency_slug'] as String?) ?? '';
+    final usable =
+        RegExp(r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$').hasMatch(slug) &&
+            !_reservedHosts.contains(slug);
+    return usable
+        ? 'https://$slug.${Uri.parse(Config.siteUrl).host}'
+        : '${Config.siteUrl}/sitio/$slug';
+  }
+
+  /// Personalización de la página de la inmobiliaria, o null si no ha guardado.
+  static Future<Map<String, dynamic>?> myAgencySite() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return null;
+    return supabase
+        .from('agency_sites')
+        .select()
+        .eq('owner_id', user.id)
+        .maybeSingle();
+  }
+
+  static Future<void> saveMyAgencySite(Map<String, dynamic> fields) async {
+    await supabase.from('agency_sites').upsert({
+      ...fields,
+      'owner_id': supabase.auth.currentUser!.id,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   /// La inmobiliaria actualiza sus propios datos (contacto y dominio).

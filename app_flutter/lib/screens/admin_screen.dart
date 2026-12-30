@@ -196,7 +196,10 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       await PropertyService.setAgencyDomain(id, domain.isEmpty ? null : domain);
       _msg(domain.isEmpty
-          ? 'Dominio quitado. Su sitio queda en /sitio/${agency['agency_slug']}'
+          ? 'Dominio quitado. Su página queda en ${PropertyService.agencySiteUrl({
+              ...agency,
+              'agency_domain': null,
+            }).replaceFirst('https://', '')}'
           : 'Dominio guardado. Recuerda agregarlo también en Vercel (Domains).');
       _load();
     } catch (e) {
@@ -533,7 +536,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
             ],
           ),
-          Text('/sitio/${a['agency_slug'] ?? '—'}',
+          Text(PropertyService.agencySiteUrl(a).replaceFirst('https://', ''),
               style:
                   const TextStyle(color: AppColors.textMuted, fontSize: 12)),
           const SizedBox(height: 8),
