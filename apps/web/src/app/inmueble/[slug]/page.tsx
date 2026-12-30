@@ -34,6 +34,14 @@ function getLatLng(
       return { lat: c[1], lng: c[0] };
     }
   }
+  // PostGIS entrega el punto como EWKB en hexadecimal (0101000020E6100000…).
+  if (typeof loc === "string" && /^01010000[02]0([0-9a-f]{2})+$/i.test(loc)) {
+    const buf = Buffer.from(loc, "hex");
+    const at = buf[4] === 0x20 ? 9 : 5; // con o sin SRID
+    if (buf.length === at + 16) {
+      return { lng: buf.readDoubleLE(at), lat: buf.readDoubleLE(at + 8) };
+    }
+  }
   return null;
 }
 
