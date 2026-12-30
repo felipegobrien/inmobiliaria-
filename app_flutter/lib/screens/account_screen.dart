@@ -33,6 +33,7 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   void initState() {
     super.initState();
+    signUpRequest.addListener(_showSignUp);
     _loadRole();
     supabase.auth.onAuthStateChange.listen((_) {
       if (mounted) {
@@ -41,6 +42,8 @@ class _AccountScreenState extends State<AccountScreen> {
       }
     });
   }
+
+  void _showSignUp() => setState(() => _isLogin = false);
 
   Future<void> _loadRole() async {
     final p = await PropertyService.myProfile();
@@ -119,6 +122,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   void dispose() {
+    signUpRequest.removeListener(_showSignUp);
     _name.dispose();
     _email.dispose();
     _phone.dispose();

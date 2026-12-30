@@ -57,7 +57,10 @@ export default function MisInmueblesPage() {
     }
     if (user) {
       reload();
-      getPlans(supabase).then(setPlans).catch(() => {});
+      // Premium oculto por ahora, igual que al publicar.
+      getPlans(supabase)
+        .then((ps) => setPlans(ps.filter((p) => p.id !== "premium")))
+        .catch(() => {});
       getSetting(supabase, "bancolombia_info")
         .then((v) => setBancolombia(v ?? ""))
         .catch(() => {});

@@ -27,6 +27,10 @@ import 'package:inmobiliaria/screens/publish_screen.dart';
 
 const _uid = '11111111-1111-1111-1111-111111111111';
 
+// Teléfono de la cuenta simulada y contactos que recibió el servidor.
+String? _phone = '3005550199';
+final _inquiries = <Map<String, dynamic>>[];
+
 Map<String, dynamic> _prop(String id, String title, int price, String place,
         String city, {String op = 'venta', String plan = 'estandar'}) =>
     {
@@ -67,6 +71,8 @@ Future<http.Response> _fakeServer(http.Request r) async {
     };
   } else if (path.endsWith('/properties')) {
     body = r.url.queryParameters['id'] != null ? [_props.first] : _props;
+  } else if (path.endsWith('/inquiries') && r.method == 'POST') {
+    _inquiries.add(jsonDecode(r.body) as Map<String, dynamic>);
   } else if (path.endsWith('/favorites')) {
     body = [
       for (final p in _props) {'property_id': p['id'], 'property': p}
@@ -80,7 +86,10 @@ Future<http.Response> _fakeServer(http.Request r) async {
         'description': 'Aparece de primero con etiqueta "Destacado".'},
     ];
   } else if (path.endsWith('/profiles')) {
-    body = [{'id': _uid, 'role': 'cliente'}];
+    body = [
+      {'id': _uid, 'role': 'cliente', 'full_name': 'Persona Ejemplo',
+        'phone': _phone}
+    ];
   }
   final one = (r.headers['Accept'] ?? r.headers['accept'] ?? '')
       .contains('vnd.pgrst.object');
@@ -193,6 +202,22 @@ void main() {
     expect(Supabase.instance.client.auth.currentUser, isNull);
   });
 
+  testWidgets('Publicar sin sesión: explica y lleva a crear cuenta', (t) async {
+    await show(t, '12_publicar_sin_sesion', const PlanSelectionScreen(),
+        login: false,
+        then: () async => expect(
+            find.text('Publicar gratis').hitTestable(), findsOneWidget));
+    await show(t, '13_publicar_a_cuenta', const HomeScreen(), login: false,
+        then: () async {
+      await t.tap(find.text('Publicar'));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tap(find.text('Publicar gratis').hitTestable());
+      await t.pump(const Duration(milliseconds: 400));
+      expect(
+          find.widgetWithText(TextField, 'Nombre completo'), findsOneWidget);
+    });
+  });
+
   testWidgets('Portada abre el buscador y avisa que ya se vio', (t) async {
     var seen = false;
     await t.pumpWidget(InmobiliariaApp(
@@ -223,6 +248,40 @@ void main() {
     await show(t, '05_detalle', const DetailScreen(propertyId: 'a'),
         then: () async => expect(
             find.text('Ver datos de contacto').hitTestable(), findsOneWidget));
+  });
+
+  testWidgets('Contacto con sesión: sin formulario', (t) async {
+    _inquiries.clear();
+    await show(t, '14_contacto', const DetailScreen(propertyId: 'a'),
+        then: () async {
+      await t.tap(find.text('Ver datos de contacto'));
+      for (var i = 0; i < 4; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text('Completa tus datos'), findsNothing);
+      expect(find.text('Escribir por WhatsApp'), findsOneWidget);
+    });
+    expect(_inquiries.first['phone'], '3005550199');
+    expect(_inquiries.first['name'], 'Persona Ejemplo');
+  });
+
+  testWidgets('Contacto con sesión sin teléfono: pide solo ese dato',
+      (t) async {
+    _phone = null;
+    addTearDown(() => _phone = '3005550199');
+    await show(t, '15_contacto_sin_telefono',
+        const DetailScreen(propertyId: 'a'), then: () async {
+      await t.tap(find.text('Ver datos de contacto'));
+      for (var i = 0; i < 4; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text('Solo falta tu teléfono'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Tu nombre'), findsNothing);
+    });
   });
 
   testWidgets('Favoritos', (t) async {

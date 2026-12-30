@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createInquiry } from "@inmo/shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -30,11 +30,47 @@ export function ContactPanel({
   const [revealed, setRevealed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Con sesión iniciada usamos los datos de la cuenta, sin formulario.
+  const [account, setAccount] = useState<{ name: string; phone: string } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    supabase
+      .from("profiles")
+      .select("full_name, phone, whatsapp")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active) return;
+        setAccount({
+          name:
+            data?.full_name ||
+            (user.user_metadata?.full_name as string) ||
+            user.email ||
+            "",
+          phone: data?.whatsapp || data?.phone || "",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const mine = user ? account : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone) {
-      setError("Por favor ingresa tu nombre y teléfono.");
+    const senderName = (mine?.name || name).trim();
+    const senderPhone = (mine?.phone || phone).trim();
+    if (!senderName || !senderPhone) {
+      setError(
+        mine?.name
+          ? "Por favor ingresa tu teléfono."
+          : "Por favor ingresa tu nombre y teléfono.",
+      );
       return;
     }
     setError(null);
@@ -43,11 +79,18 @@ export function ContactPanel({
       await createInquiry(supabase, {
         property_id: propertyId,
         sender_id: user?.id ?? null,
-        name,
-        email: email || null,
-        phone,
+        name: senderName,
+        email: (user?.email ?? email) || null,
+        phone: senderPhone,
         message,
       });
+      // Guarda el teléfono en la cuenta para no volver a pedirlo.
+      if (user && mine && !mine.phone) {
+        await supabase
+          .from("profiles")
+          .update({ phone: senderPhone })
+          .eq("id", user.id);
+      }
       setRevealed(true);
     } catch (err: any) {
       setError(err?.message ?? "No se pudo enviar.");
@@ -72,14 +115,21 @@ export function ContactPanel({
       {!revealed ? (
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
           <p className="text-sm text-zinc-500">
-            Completa tus datos para ver el contacto.
+            {!user
+              ? "Completa tus datos para ver el contacto."
+              : mine && !mine.phone
+                ? "Solo falta tu teléfono. Lo guardamos en tu cuenta para la próxima."
+                : "Le compartiremos al anunciante el nombre, el correo y el teléfono de tu cuenta."}
           </p>
+          {!user && (
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Tu nombre"
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
+          )}
+          {(!user || (mine && !mine.phone)) && (
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -87,6 +137,9 @@ export function ContactPanel({
             inputMode="tel"
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
+          )}
+          {!user && (
+          <>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -100,10 +153,12 @@ export function ContactPanel({
             rows={3}
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
+          </>
+          )}
           {error && <p className="text-sm text-red-600">{error}</p>}
           <button
             type="submit"
-            disabled={sending}
+            disabled={sending || (!!user && !mine)}
             className="rounded-lg bg-emerald-700 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
           >
             {sending ? "Enviando…" : "Ver datos de contacto"}

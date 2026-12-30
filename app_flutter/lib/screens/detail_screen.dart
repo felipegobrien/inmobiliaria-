@@ -25,6 +25,7 @@ class _DetailScreenState extends State<DetailScreen> {
   List<Amenity> _amenities = [];
   bool _loading = true;
   bool _contactRevealed = false;
+  bool _contacting = false;
 
   @override
   void initState() {
@@ -49,10 +50,41 @@ class _DetailScreenState extends State<DetailScreen> {
     });
   }
 
-  Future<void> _showContactForm(Property p) async {
+  /// Con sesión iniciada usa los datos de la cuenta; si no, abre el formulario.
+  Future<void> _requestContact(Property p) async {
+    if (_contacting) return;
+    setState(() => _contacting = true);
+    try {
+      final me = await PropertyService.myContact();
+      if (me != null && me.name.isNotEmpty && me.phone.isNotEmpty) {
+        await PropertyService.createInquiry(
+          propertyId: p.id,
+          senderId: supabase.auth.currentUser?.id,
+          name: me.name,
+          email: supabase.auth.currentUser?.email,
+          phone: me.phone,
+          message:
+              'Hola, vi este inmueble "${p.title}" y me interesa más información.',
+        );
+        if (mounted) setState(() => _contactRevealed = true);
+        return;
+      }
+      if (mounted) await _showContactForm(p, accountName: me?.name);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo enviar. Intenta de nuevo.')));
+      }
+    } finally {
+      if (mounted) setState(() => _contacting = false);
+    }
+  }
+
+  /// [accountName]: hay sesión y solo falta el teléfono.
+  Future<void> _showContactForm(Property p, {String? accountName}) async {
     final user = supabase.auth.currentUser;
-    final nameCtrl = TextEditingController(
-        text: user?.userMetadata?['full_name'] as String? ?? '');
+    final onlyPhone = accountName != null && accountName.isNotEmpty;
+    final nameCtrl = TextEditingController(text: accountName ?? '');
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController(text: user?.email ?? '');
     final msgCtrl = TextEditingController(
@@ -79,33 +111,40 @@ class _DetailScreenState extends State<DetailScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Completa tus datos',
+                Text(onlyPhone ? 'Solo falta tu teléfono' : 'Completa tus datos',
                     style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Déjale tus datos al anunciante para ver el contacto.',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                Text(
+                    onlyPhone
+                        ? 'Lo guardamos en tu cuenta para no volver a pedirlo.'
+                        : 'Déjale tus datos al anunciante para ver el contacto.',
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
                 const SizedBox(height: 14),
-                TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(hintText: 'Tu nombre')),
-                const SizedBox(height: 10),
+                if (!onlyPhone) ...[
+                  TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(hintText: 'Tu nombre')),
+                  const SizedBox(height: 10),
+                ],
                 TextField(
                     controller: phoneCtrl,
                     keyboardType: TextInputType.phone,
                     decoration:
                         const InputDecoration(hintText: 'Tu teléfono / WhatsApp')),
-                const SizedBox(height: 10),
-                TextField(
-                    controller: emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration:
-                        const InputDecoration(hintText: 'Tu correo (opcional)')),
-                const SizedBox(height: 10),
-                TextField(
-                    controller: msgCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(hintText: 'Mensaje')),
+                if (!onlyPhone) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                          hintText: 'Tu correo (opcional)')),
+                  const SizedBox(height: 10),
+                  TextField(
+                      controller: msgCtrl,
+                      maxLines: 3,
+                      decoration: const InputDecoration(hintText: 'Mensaje')),
+                ],
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -134,6 +173,10 @@ class _DetailScreenState extends State<DetailScreen> {
                                 phone: phoneCtrl.text.trim(),
                                 message: msgCtrl.text.trim(),
                               );
+                              if (user != null) {
+                                await PropertyService.savePhone(
+                                    phoneCtrl.text.trim());
+                              }
                               if (ctx.mounted) Navigator.pop(ctx, true);
                             } catch (e) {
                               setSheet(() => sending = false);
@@ -757,7 +800,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () => _showContactForm(p),
+                      onPressed: _contacting ? null : () => _requestContact(p),
                       icon: const Icon(Icons.lock_open),
                       label: const Text('Ver datos de contacto'),
                     ),

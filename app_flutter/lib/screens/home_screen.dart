@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme.dart';
 import '../services/app_events.dart';
+import '../services/supabase_service.dart';
 import 'search_screen.dart';
 import 'favorites_screen.dart';
 import 'plan_selection_screen.dart';
@@ -16,6 +19,35 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+  // Vino de Publicar a crear su cuenta: al entrar, vuelve a Publicar.
+  bool _backToPublish = false;
+  late final StreamSubscription<AuthState> _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    signUpRequest.addListener(_openSignUp);
+    _authSub = supabase.auth.onAuthStateChange.listen((s) {
+      if (s.event == AuthChangeEvent.signedIn && _backToPublish && mounted) {
+        setState(() {
+          _backToPublish = false;
+          _index = 2;
+        });
+      }
+    });
+  }
+
+  void _openSignUp() => setState(() {
+        _backToPublish = true;
+        _index = 4;
+      });
+
+  @override
+  void dispose() {
+    signUpRequest.removeListener(_openSignUp);
+    _authSub.cancel();
+    super.dispose();
+  }
 
   final _screens = const [
     SearchScreen(),
@@ -32,7 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
-          setState(() => _index = i);
+          setState(() {
+            _index = i;
+            _backToPublish = false;
+          });
           bumpRefresh();
         },
         destinations: const [

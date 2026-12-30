@@ -25,6 +25,7 @@ const AGENCY_PLAN: Plan = {
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { Header } from "@/components/Header";
+import { PublishIntro } from "@/components/PublishIntro";
 import { PropertyForm, type CollectedProperty } from "@/components/PropertyForm";
 
 // Orden: intro → formulario → plan → pago → publicar
@@ -69,20 +70,11 @@ export default function PublicarPage() {
     }
   }, [user]);
 
-  if (loading) {
-    return (
-      <div className="min-h-full bg-zinc-50 dark:bg-black">
-        <Header />
-        <p className="p-10 text-center text-zinc-500">Cargando…</p>
-      </div>
-    );
-  }
-
-  // Al pulsar "Publicar" en el instructivo: si no hay sesión, pide login
+  // Al pulsar "Publicar" en el instructivo: si no hay sesión, pide crear cuenta
   // (y vuelve aquí); si ya hay sesión, pasa a llenar el formulario.
   const startPublishing = () => {
     if (!user) {
-      router.push("/login?redirect=/publicar");
+      router.push("/registro?redirect=/publicar");
     } else {
       setStep("form");
     }
@@ -147,65 +139,14 @@ export default function PublicarPage() {
   return (
     <div className="min-h-full bg-zinc-50 dark:bg-black">
       <Header />
-      <main className="mx-auto max-w-2xl px-4 py-8">
+      <main className="mx-auto max-w-3xl px-4 py-8">
         {step === "intro" && (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
-            <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-50">
-              Publica tu inmueble en minutos
-            </h1>
-            <p className="mt-2 text-zinc-500">
-              Así de fácil es publicar en{" "}
-              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                Ercada
-              </span>
-              :
-            </p>
-
-            <ol className="mt-6 flex flex-col gap-4">
-              {[
-                {
-                  t: "Completa los datos",
-                  d: "Tipo, precio, ubicación, habitaciones, baños y características.",
-                },
-                {
-                  t: "Sube fotos",
-                  d: "Agrega buenas fotos: son lo que más atrae a los interesados.",
-                },
-                {
-                  t: "Elige cómo publicar",
-                  d: "Al final eliges tu plan: publica gratis o destaca tu inmueble.",
-                },
-                {
-                  t: "¡Publica!",
-                  d: "Tu inmueble queda visible y los interesados te contactan directo.",
-                },
-              ].map((s, i) => (
-                <li key={i} className="flex gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                      {s.t}
-                    </p>
-                    <p className="text-sm text-zinc-500">{s.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-
-            <button
-              onClick={startPublishing}
-              className="mt-8 w-full rounded-xl bg-emerald-700 py-4 text-lg font-semibold text-white transition hover:bg-emerald-800"
-            >
-              Publicar inmueble
-            </button>
-            <p className="mt-3 text-center text-xs text-zinc-400">
-              {user
-                ? "Primero completas los datos; al final eliges el plan."
-                : "Te pediremos iniciar sesión para continuar."}
-            </p>
-          </div>
+          <PublishIntro
+            loggedIn={!!user}
+            checking={loading}
+            featured={plans.find((p) => p.id === "destacado")}
+            onStart={startPublishing}
+          />
         )}
 
         {step === "form" && user && (

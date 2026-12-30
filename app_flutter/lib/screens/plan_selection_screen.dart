@@ -6,6 +6,7 @@ import '../services/app_events.dart';
 import 'publish_screen.dart';
 import 'agency_register_screen.dart';
 import '../widgets/brand.dart';
+import '../widgets/publish_intro.dart';
 
 final _agencyPlan = Plan(
   id: 'destacado',
@@ -94,15 +95,9 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     if (user == null) {
       return Scaffold(
         appBar: AppBar(title: const BrandTitle('Publicar')),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Inicia sesión (pestaña Cuenta) para publicar un inmueble.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textMuted),
-            ),
-          ),
+        body: PublishIntro(
+          featured: _plans.where((p) => p.id == 'destacado').firstOrNull,
+          onStart: () => signUpRequest.value++,
         ),
       );
     }

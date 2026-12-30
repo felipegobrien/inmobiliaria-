@@ -457,6 +457,31 @@ class PropertyService {
     return data;
   }
 
+  /// Nombre y teléfono de la cuenta, para contactar sin formulario.
+  static Future<({String name, String phone})?> myContact() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return null;
+    final data = await supabase
+        .from('profiles')
+        .select('full_name, phone, whatsapp')
+        .eq('id', user.id)
+        .maybeSingle();
+    String first(List<Object?> values) => values
+        .map((v) => (v as String? ?? '').trim())
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+    return (
+      name: first(
+          [data?['full_name'], user.userMetadata?['full_name'], user.email]),
+      phone: first([data?['whatsapp'], data?['phone']]),
+    );
+  }
+
+  static Future<void> savePhone(String phone) async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return;
+    await supabase.from('profiles').update({'phone': phone}).eq('id', user.id);
+  }
+
   static Future<void> updateAvatar(String url) async {
     final user = supabase.auth.currentUser;
     if (user == null) return;

@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Header } from "@/components/Header";
 import { BrandBadge } from "@/components/Brand";
+import { getRedirect, useAuthHref } from "@/lib/useRedirect";
 
 export default function RegistroPage() {
   const router = useRouter();
+  const loginHref = useAuthHref("/login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -41,7 +43,7 @@ export default function RegistroPage() {
 
     // Si el proyecto exige confirmar email, no habrá sesión inmediata.
     if (data.session) {
-      router.push("/");
+      router.push(getRedirect());
     } else {
       setDone(true);
     }
@@ -61,7 +63,7 @@ export default function RegistroPage() {
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
             ¡Listo! Te enviamos un correo para confirmar tu cuenta. Revisa tu
             bandeja de entrada y luego{" "}
-            <Link href="/login" className="font-semibold underline">
+            <Link href={loginHref} className="font-semibold underline">
               inicia sesión
             </Link>
             .
@@ -107,7 +109,7 @@ export default function RegistroPage() {
 
             <p className="text-center text-sm text-zinc-500">
               ¿Ya tienes cuenta?{" "}
-              <Link href="/login" className="font-semibold text-emerald-800">
+              <Link href={loginHref} className="font-semibold text-emerald-800">
                 Inicia sesión
               </Link>
             </p>

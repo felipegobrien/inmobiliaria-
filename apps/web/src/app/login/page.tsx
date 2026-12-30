@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Header } from "@/components/Header";
 import { BrandBadge } from "@/components/Brand";
+import { getRedirect, useAuthHref } from "@/lib/useRedirect";
 
 export default function LoginPage() {
   const router = useRouter();
+  const registerHref = useAuthHref("/registro");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +28,7 @@ export default function LoginPage() {
       setLoading(false);
       return;
     }
-    const redirect = new URLSearchParams(window.location.search).get("redirect");
-    router.push(redirect || "/");
+    router.push(getRedirect());
   };
 
   return (
@@ -81,7 +82,7 @@ export default function LoginPage() {
 
           <p className="text-center text-sm text-zinc-500">
             ¿No tienes cuenta?{" "}
-            <Link href="/registro" className="font-semibold text-emerald-800">
+            <Link href={registerHref} className="font-semibold text-emerald-800">
               Regístrate
             </Link>
           </p>

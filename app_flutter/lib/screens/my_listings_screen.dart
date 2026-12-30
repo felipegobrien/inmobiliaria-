@@ -40,7 +40,8 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     super.initState();
     _load();
     PropertyService.plans().then((p) {
-      if (mounted) setState(() => _plans = p);
+      if (mounted) setState(() => _plans =
+            p.where((pl) => pl.id != 'premium').toList());
     }).catchError((_) {});
     // Recargar al iniciar/cerrar sesión (la pestaña vive en segundo plano).
     _authSub = supabase.auth.onAuthStateChange.listen((_) {
