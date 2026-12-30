@@ -61,6 +61,7 @@ export async function generateMetadata({
       description,
       url,
       type: "website",
+      siteName: agency.name,
       images: cover ? [{ url: cover }] : undefined,
     },
   };

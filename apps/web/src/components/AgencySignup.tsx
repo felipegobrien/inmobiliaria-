@@ -11,10 +11,12 @@ import {
 } from "@inmo/shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { agencySiteUrl } from "@/lib/agency-site";
 
 type Profile = {
   role: string;
   agency_slug: string | null;
+  agency_domain: string | null;
   phone: string | null;
   whatsapp: string | null;
 };
@@ -41,7 +43,7 @@ export function AgencySignup({ promoDays }: { promoDays: number }) {
       const [p, r] = await Promise.all([
         supabase
           .from("profiles")
-          .select("role, agency_slug, phone, whatsapp")
+          .select("role, agency_slug, agency_domain, phone, whatsapp")
           .eq("id", userId)
           .maybeSingle(),
         getMyAgencyRequest(supabase, userId),
@@ -88,7 +90,7 @@ export function AgencySignup({ promoDays }: { promoDays: number }) {
     );
   }
   if (user && profile?.role === "inmobiliaria") {
-    return <Active slug={profile.agency_slug} />;
+    return <Active slug={profile.agency_slug} domain={profile.agency_domain} />;
   }
   if (user && request?.status === "pendiente") {
     return <Pending request={request} promoDays={promoDays} />;
@@ -401,7 +403,29 @@ function Pending({
   );
 }
 
-function Active({ slug }: { slug: string | null }) {
+function Active({
+  slug,
+  domain,
+}: {
+  slug: string | null;
+  domain: string | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const url = slug
+    ? agencySiteUrl({ slug, agency_domain: domain }, "https://ercada.com")
+    : null;
+
+  const copy = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* sin permiso para copiar: el enlace queda a la vista */
+    }
+  };
+
   return (
     <div className={`${card} sm:p-8`}>
       <h1 className="text-2xl font-bold text-zinc-900">
@@ -410,11 +434,44 @@ function Active({ slug }: { slug: string | null }) {
       <p className="mt-1 text-zinc-500">
         Publica tus inmuebles y comparte tu página con tus clientes.
       </p>
+      {url && (
+        <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+          <p className="text-sm font-semibold text-zinc-900">Tu página web</p>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 block break-all text-lg font-semibold text-emerald-800 hover:underline"
+          >
+            {url.replace("https://", "")}
+          </a>
+          <div className="mt-3 grid grid-cols-1 gap-2 text-sm font-semibold sm:grid-cols-3">
+            <button type="button" onClick={copy} className={linkButton}>
+              {copied ? "¡Copiado!" : "Copiar enlace"}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Mira nuestros inmuebles: ${url}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkButton}
+            >
+              WhatsApp
+            </a>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkButton}
+            >
+              Ver mi página
+            </a>
+          </div>
+        </div>
+      )}
       <Link href="/publicar" className={primary}>
         Publicar inmueble
       </Link>
       <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-3 font-semibold text-emerald-800">
-        {slug && <Link href={`/inmobiliaria/${slug}`}>Ver mi página</Link>}
         <Link href="/mis-inmuebles">Mis inmuebles</Link>
         <Link href="/perfil">Editar mis datos</Link>
       </div>
@@ -424,6 +481,8 @@ function Active({ slug }: { slug: string | null }) {
 
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none transition focus:border-emerald-600";
+const linkButton =
+  "rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-center text-zinc-900 transition hover:bg-zinc-100";
 const primary =
   "mt-4 block w-full rounded-xl bg-emerald-700 px-6 py-3.5 text-center font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60";
 

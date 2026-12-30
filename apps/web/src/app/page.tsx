@@ -16,6 +16,7 @@ import { Filters } from "@/components/Filters";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Header } from "@/components/Header";
 import { ErcadaMark } from "@/components/Brand";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TOP_CITIES } from "@/lib/seo-links";
 
@@ -78,6 +79,7 @@ export default function Home() {
 
   return (
     <div className="min-h-full bg-zinc-50 dark:bg-black">
+      <SiteJsonLd />
       <Header flat />
 
       {/* HERO */}

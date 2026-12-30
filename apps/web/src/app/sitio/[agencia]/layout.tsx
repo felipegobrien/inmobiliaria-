@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getServerSupabase } from "@/lib/supabase-server";
+import { getServerSupabase, SITE_URL } from "@/lib/supabase-server";
 import {
   getAgencySiteBySlug,
   agencyBasePath,
   agencyContactNumber,
+  agencySiteUrl,
 } from "@/lib/agency-site";
 
 // Sitio de marca blanca de una inmobiliaria: solo su catálogo, su logo y su
-// contacto. Sin enlaces al portal general (ni publicar, ni otras agencias).
+// contacto. De Ercada solo aparece la firma del pie.
 
 export async function generateMetadata({
   params,
@@ -20,15 +21,23 @@ export async function generateMetadata({
   const { agencia } = await params;
   const supabase = getServerSupabase();
   const a = await getAgencySiteBySlug(supabase, agencia).catch(() => null);
-  if (!a) return { title: "Inmobiliaria" };
+  if (!a) return { title: { absolute: "Página no encontrada" } };
   return {
     title: {
-      default: `${a.name} — Inmuebles en venta y arriendo`,
+      absolute: `${a.name} — Inmuebles en venta y arriendo`,
       template: `%s | ${a.name}`,
     },
     description: `Catálogo de inmuebles de ${a.name}.`,
     // Marca blanca: nunca el ícono de Ercada.
     icons: { icon: a.avatar_url || "data:," },
+    applicationName: a.name,
+    openGraph: {
+      type: "website",
+      siteName: a.name,
+      locale: "es_CO",
+      url: agencySiteUrl(a, SITE_URL),
+      images: a.avatar_url ? [{ url: a.avatar_url }] : [],
+    },
   };
 }
 
@@ -60,7 +69,7 @@ export default async function AgencySiteLayout({
                 <img
                   src={agency.avatar_url}
                   alt={agency.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <span className="text-xl text-emerald-700">🏠</span>
@@ -99,6 +108,12 @@ export default async function AgencySiteLayout({
             {agency.name}
           </p>
           {contact && <p className="mt-1">Tel: {contact}</p>}
+          <p className="mt-4 text-xs text-zinc-400">
+            Hecho con{" "}
+            <a href="https://ercada.com" className="hover:underline">
+              Ercada
+            </a>
+          </p>
         </div>
       </footer>
     </div>

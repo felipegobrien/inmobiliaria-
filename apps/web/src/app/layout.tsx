@@ -49,31 +49,6 @@ export const viewport: Viewport = {
   themeColor: "#047857",
 };
 
-// Datos estructurados globales (schema.org) para Google.
-const orgJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "Ercada",
-  url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
-};
-
-const siteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "Ercada",
-  url: SITE_URL,
-  inLanguage: "es-CO",
-  potentialAction: {
-    "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${SITE_URL}/venta/{search_term_string}`,
-    },
-    "query-input": "required name=search_term_string",
-  },
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -85,14 +60,6 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
-        />
         <AuthProvider>
           <FavoritesProvider>{children}</FavoritesProvider>
         </AuthProvider>

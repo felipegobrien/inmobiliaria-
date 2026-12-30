@@ -68,7 +68,10 @@ export function agencyBasePath(agency: AgencySite, host: string | null): string 
 }
 
 /** URL pública canónica del sitio de la inmobiliaria. */
-export function agencySiteUrl(agency: AgencySite, mainSiteUrl: string): string {
+export function agencySiteUrl(
+  agency: Pick<AgencySite, "slug" | "agency_domain">,
+  mainSiteUrl: string,
+): string {
   const host = agency.agency_domain || agencyHost(agency.slug);
   return host ? `https://${host}` : `${mainSiteUrl}/sitio/${agency.slug}`;
 }
